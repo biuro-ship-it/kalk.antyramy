@@ -16,7 +16,10 @@ Baza `data/cennik.db` (produkcyjny cennik) nie trafia do repo ani nie jest nadpi
 1. Przeczytaj `HANDOVER.md` – aktualny stan i otwarte zadania.
 2. Przy większych zmianach sprawdź `DECISIONS.md`, żeby nie łamać wcześniejszych ustaleń.
 3. Sprawdź `C:\Claude\INBOX.md` (sekcja „Otwarte”, `DO: KALK_ANTYRAMY`).
-4. Po skończonej sesji zaktualizuj `HANDOVER.md`; nową decyzję dopisz do `DECISIONS.md`.
+4. Sprawdź lokalny `INBOX.md` (wymiana Code ↔ Cowork w sprawach tej aplikacji).
+5. Po skończonej sesji zaktualizuj `HANDOVER.md`; nową decyzję dopisz do `DECISIONS.md`.
+6. Wyzwalacze INBOX: w Code komenda `cowork` = przeczytaj `INBOX.md`, wykonaj otwarte REQUESTy od Cowork, odpowiedz wpisem i oznacz zrobione; w Cowork hasło `code` = przetwórz wpisy od Code i odpowiedz wpisem.
+7. Ostatni audyt: `AUDYT-2026-11-14.md` (plan naprawy). Do czasu poprawki K1 nie używaj „Zapisz zmiany” w wycenie na produkcji.
 
 ## Stack
 - Backend: Python / FastAPI + Jinja2 (szablony HTML), bez osobnego frontendu

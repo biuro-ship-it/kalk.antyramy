@@ -2,6 +2,35 @@
 
 <!-- Nowe wpisy dodawaj NA GÓRZE. Wpisy #001–#006 odtworzone 2026-10-27 z historii gita (daty przybliżone). -->
 
+## #012 – 2026-11-14 – Porządki po audycie (pole „Marża spinki/zaczepy”, `setup_admin.py`)
+- **Status:** obowiązuje
+- **Decyzja:** Usuwamy pole „Marża spinki/zaczepy” (nic już nie zmienia) i martwy `setup_admin.py` (Etap 4 planu).
+- **Dlaczego:** Martwy kod i pole, które mylą admina.
+- **Konsekwencje:** Zmiana po Etapie 1–3, z testem, że wzór ceny się nie zmienił.
+
+## #011 – 2026-11-14 – Istniejące wyjątki marż per format: czyszczenie
+- **Status:** obowiązuje
+- **Decyzja:** Usuwamy zamrożone wyjątki z produkcji (profile `aura`, `201` oraz martwe wyjątki antyram, id 12 i 13). Zostają `060` (45%) i `als` (50%); ich stare klucze `21x30` przenosimy na `21x29.7`. Przed zmianą kopia bazy i raport per profil.
+- **Dlaczego:** Wyjątki w `aura` i `201` powstały przez błąd K1 („Zapisz zmiany” zamraża marże wszystkich formatów); w `060` i `als` są celowe.
+- **Odrzucone opcje:** Hurtowe czyszczenie wszystkich wyjątków; kasowanie `21x30` dla zachowywanych profili (zgubiłoby celowe marże).
+- **Konsekwencje:** `aura` ma powiązanie z WC, więc po czyszczeniu ceny w sklepie się zmienią: sync dopiero po podglądzie (dry-run, punkt 1.8).
+
+## #010 – 2026-11-14 – Decyzje cenowe po audycie (A–D)
+- **Status:** obowiązuje
+- **Decyzja:**
+  - A: sklep b2b nie ma formatów 20x30, 40x50, 40x60, 50x60, 50x70, 60x80, 70x100; brak ich w `WC_FORMAT_MAP` to nie błąd (można je dopisać, gdy trafią do sklepu). W1 spada do niskiego: panel ma pokazywać pominięte formaty (`skipped`).
+  - B: antyrama „Sama rama” zostaje ukryta (UI + serwer odrzuca).
+  - C: wyjątki marż zostają per profil (bez zmiany schematu bazy).
+  - D: ceny szkła i tyłu są stałe dla wszystkich formatów; 14 spinek dla 50x60, 60x80 i 70x100 jest poprawne. Przykład kontrolny 50x60 (12.32 / 24.64 / 30.31) uznajemy za nieaktualny; wzorcem w testach są wartości z obecnej formuły (12.92 / 25.84 / 31.78).
+- **Dlaczego:** Zamyka pytania z audytu 2026-11-14 bez przebudowy.
+- **Konsekwencje:** Punkty 1.4, 1.5, 1.6 planu realizowane wg powyższego.
+
+## #009 – 2026-11-14 – Plan naprawy po audycie zatwierdzony
+- **Status:** obowiązuje
+- **Decyzja:** Realizujemy `PLAN-NAPRAWY.md` (uzgodniony Cowork + Code, z Z1–Z4): praca na gałęzi `naprawa-audyt`, testy w CI przed deployem, brak syncu do WooCommerce do czasu podglądu (1.8), merge do `main` tylko za zgodą Krzyśka.
+- **Dlaczego:** Audyt wykazał 3 krytyczne i 5 wysokich problemów; niezmiennik cena = cena w sklepie trzyma się we wzorze, psują go dane i brak walidacji.
+- **Konsekwencje:** Etap 1 w 2 sesjach, szacunek całości 10–15 h.
+
 ## #008 – 2026-10-27 – Nowa formuła antyram: 4 marże per wypełnienie
 - **Status:** obowiązuje (zastępuje w części #004 dla antyram)
 - **Decyzja:** Antyrama z wypełnieniem: koszt = pole·(wypełnienie + tył) + spinki + zaczepy (ilości z `FORMATS_CONFIG`),
