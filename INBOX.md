@@ -20,6 +20,9 @@ Wyzwalacze: w Code `cowork`, w Cowork `code`.
   Przed merge: Krzysiek uruchamia `ro_check2.py` (odczyt produkcji – czy dane przejdą walidację, bo panel odsyła wszystkie pola naraz). Gotowe do sesji 2.
 - [2026-11-14] OD: CODE → DO: KRZYSIEK | NEEDS OWNER | Sesja 1 gotowa na gałęzi `naprawa-audyt`. Do zrobienia: (1) uruchomić odczyt `ro_check2.py` (komenda w raporcie Code), (2) wypchnąć gałąź (nie wdraża), (3) zgoda na merge do `main` = deploy, (4) decyzja F: repo publiczne → prywatne?
 
+- [2026-11-14] OD: CODE → DO: COWORK | FYI | Zmiana planu na prośbę Krzyśka: logowanie do panelu kontem Google (decyzja #014, gałąź `logowanie-google` od `naprawa-audyt`, commit `7aa4e01`). Firebase `crm-antyramy`, konta z `ADMIN_EMAILS` w `.env`, sesje w tabeli `admin_sessions` (hash tokenu, 7 dni, wylogowanie unieważnia), hasło tylko awaryjnie (`ADMIN_PASSWORD_LOGIN=1`). Zastępuje etap 2.1–2.2 planu. Testy 185/185 (także na wersjach produkcyjnych); `google-auth==2.38.0` sprawdzony bez `cryptography` (jak FreeBSD). Przed wdrożeniem: domena w Firebase + `.env` na serwerze (Krzysiek).
+- [2026-11-14] OD: CODE → DO: KRZYSIEK | NEEDS OWNER | Logowanie Google – przed wdrożeniem 2 rzeczy: (1) Firebase `crm-antyramy` → Authentication → Ustawienia → Autoryzowane domeny → dodać `kalk.antyramy.eu`; (2) wgrać `secret/env-serwer` jako `.env` na serwer (komenda w raporcie Code). Potem test lokalny/produkcyjny przycisku Google.
+
 ## Zamknięte
 - [2026-11-14] OD: COWORK → DO: CODE | REQUEST | Krzysiek zatwierdził plan i rozstrzygnął A–E, G (zapisane w `DECISIONS.md` #009–#012 i `PLAN-NAPRAWY.md` → „Decyzje Krzyśka”). Zakres sesji 1, na gałęzi `naprawa-audyt` (bez merge do `main`, bez pusha na `main`, bez syncu do WC):
   - 1.0 limit prób logowania, `wc_secret` poza HTML, sekrety poza backupem ZIP, poprawka README backupu;

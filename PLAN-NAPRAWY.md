@@ -39,6 +39,8 @@ Status: **ZATWIERDZONY przez Krzyśka 2026-11-14 (decyzje A–E, G, zgoda na pla
 Po etapie: test niezmiennika na kopii bazy (strona ↔ payload do WC, wszystkie kombinacje) i dopiero wtedy decyzja o pierwszym sync.
 
 ## Etap 2 – bezpieczeństwo
+**2.1 i 2.2 zastąpione logowaniem Google (#014, gałąź `logowanie-google`, 2026-11-14):** sesje losowe w bazie z ważnością,
+Secure, wylogowanie unieważnia; hasło tylko awaryjne (flaga), min. 10 znaków. Zostaje z 2.2: ewentualnie `scrypt` dla hasła awaryjnego (niski priorytet).
 - 2.1 Sesja: losowy token z ważnością, `Secure`, wylogowanie unieważnia (W2).
 - 2.2 Hasło: `scrypt` z losową solą, limit prób logowania, zmiana hasła wymaga starego, minimalna długość (W3). Migracja: stary hash przy pierwszym logowaniu.
 - 2.3 Klucze WC do `.env` na serwerze, pole w panelu tylko do zapisu, wycięte z backupu (W4). **Potem Krzysiek generuje nowe klucze w WooCommerce.**

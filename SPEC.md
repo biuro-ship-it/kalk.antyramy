@@ -36,8 +36,8 @@ i marż, oraz przeniesienie wyliczonych cen do sklepu B2B (b2b.antyramy.eu) jedn
 | Ekran | Co zawiera | Akcje użytkownika |
 |---|---|---|
 | Kalkulator `/` | Wybór kategorii, profilu, wypełnienia, PP; tabela cen dla formatów | Oblicz; admin: edycja marży/robocizny per format, sync WC |
-| Logowanie `/admin/login` | Pole hasła | Zaloguj |
-| Panel `/admin` | Backup, ustawienia globalne (ceny, marże per element, marże antyram, robocizna, WooCommerce), profile listew, zmiana hasła | Zapis ustawień, CRUD profili, backup, wylogowanie |
+| Logowanie `/admin/login` | Przycisk „Zaloguj przez Google” (Firebase `crm-antyramy`, tylko konta z `ADMIN_EMAILS`); pole hasła tylko przy `ADMIN_PASSWORD_LOGIN=1` | Zaloguj |
+| Panel `/admin` | Backup, ustawienia globalne (ceny, marże per element, marże antyram, robocizna, WooCommerce), profile listew, hasło awaryjne, zalogowane konto w nagłówku | Zapis ustawień, CRUD profili, backup, wylogowanie |
 
 ## Przepływy
 1. **Wycena:** kategoria → profil (lub antyrama) → wypełnienie (+PP) → Oblicz → tabela netto/brutto.

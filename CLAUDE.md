@@ -24,7 +24,8 @@ Baza `data/cennik.db` (produkcyjny cennik) nie trafia do repo ani nie jest nadpi
 ## Stack
 - Backend: Python / FastAPI + Jinja2 (szablony HTML), bez osobnego frontendu
 - Baza: SQLite `data/cennik.db` (tworzona przez `init_db()`, migracje w `api/database.py`)
-- Auth: jedno hasło admina (hash w tabeli `settings`, ciasteczko `kalk_admin`)
+- Auth: logowanie Google przez Firebase (`crm-antyramy`), konta w `ADMIN_EMAILS` (`.env`); sesje w tabeli `admin_sessions`
+  (ciasteczko `kalk_admin`); hasło tylko awaryjnie (`ADMIN_PASSWORD_LOGIN=1`) – decyzja #014
 - Integracja: WooCommerce REST API (b2b.antyramy.eu) przez `httpx`
 - Hosting: mydevil.net s61, Passenger + `a2wsgi` (`passenger_wsgi.py`), venv `~/.virtualenvs/kalk`
 - Dystrybucja: WWW + PWA (`static/sw.js`, `/manifest.json`)

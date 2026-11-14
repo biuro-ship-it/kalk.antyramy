@@ -2,6 +2,25 @@
 
 <!-- Nowe wpisy dodawaj NA GÓRZE. Wpisy #001–#006 odtworzone 2026-10-27 z historii gita (daty przybliżone). -->
 
+## #014 – 2026-11-14 – Logowanie do panelu kontem Google (Firebase), hasło tylko awaryjnie
+- **Status:** obowiązuje (zastępuje logowanie samym hasłem; realizuje etap 2.1–2.2 planu naprawy)
+- **Decyzja:**
+  - Wzór: AUTO_MANAGER / `C:\Claude\szablony\firebase-google-login`. Przeglądarka loguje się Google (Firebase Auth, popup) →
+    ID token → `POST /admin/session` → serwer sprawdza podpis publicznymi certyfikatami Google (bez klucza serwisowego),
+    `sign_in_provider = google.com`, zweryfikowany e-mail i listę `ADMIN_EMAILS`.
+  - Projekt Firebase: istniejący firmowy `crm-antyramy` (ta sama aplikacja web co CRM). Konta: `biuro@antyramy.eu`, `krzysiekgodek@gmail.com`.
+  - Sesja: losowy token w ciasteczku `kalk_admin` (HttpOnly, SameSite=Lax, Secure na serwerze), w bazie (`admin_sessions`)
+    tylko hash i data wygaśnięcia (7 dni). Wylogowanie i zmiana hasła unieważniają sesje; zdjęcie konta z `ADMIN_EMAILS` działa od razu.
+  - Hasło: tylko awaryjnie, przy `ADMIN_PASSWORD_LOGIN=1` w `.env` na serwerze; min. 10 znaków; z limitem prób.
+  - `google-auth==2.38.0` (czysty Python, pakiet `rsa`) – nowsze wersje wymagają `cryptography`, którą na FreeBSD trzeba kompilować w Rust.
+  - Konfiguracja (Firebase, lista kont) tylko w `.env` poza repo – repo na GitHubie jest publiczne.
+- **Dlaczego:** Krzysiek (2026-11-14): „logowanie do admina przez Google, mamy to już opracowane”; usuwa W2 (ciasteczko z hasha hasła)
+  i stare hasło v1 z publicznego repo przestaje mieć znaczenie.
+- **Odrzucone opcje:** Authlib/OAuth jak ZBIERACZ (Client Secret na serwerze, inny framework); nowy projekt Firebase; całkowite
+  usunięcie hasła (awaria Google = brak wejścia); równoległe hasło + Google.
+- **Konsekwencje:** Przed wdrożeniem: `kalk.antyramy.eu` w Autoryzowanych domenach Firebase `crm-antyramy` i plik `.env` na serwerze
+  (`secret/env-serwer`). Po wdrożeniu wszyscy logują się od nowa (stare ciasteczka nieważne). Do zrobienia nadal: CSRF (2.4).
+
 ## #013 – 2026-11-14 – Zasady walidacji i limitu logowań (Etap 1, sesja 1)
 - **Status:** obowiązuje
 - **Decyzja:**

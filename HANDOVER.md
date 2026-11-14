@@ -3,6 +3,9 @@
 **Ostatnia aktualizacja:** 2026-11-14
 **Wersja produkcyjna:** v2 – https://kalk.antyramy.eu (s61, wdrażana przez GitHub Actions po pushu na `main`)
 **Gałąź robocza:** `naprawa-audyt` – Etap 1, sesja 1 zrobiona (niewypchnięta, niewdrożona).
+**Gałąź `logowanie-google`** (od `naprawa-audyt`): logowanie Google do panelu (#014) – gotowe, testy 185/185, niewdrożone.
+Przed wdrożeniem: domena `kalk.antyramy.eu` w Firebase `crm-antyramy` (Authentication → Ustawienia → Autoryzowane domeny)
+i plik `.env` na serwerze z `secret/env-serwer`. Bez `.env` po wdrożeniu nikt nie wejdzie do panelu (hasło awaryjne domyślnie wyłączone).
 
 ## Stan obecny
 ### ✅ Działa
@@ -62,6 +65,7 @@
 - Konta: mydevil s61 użytkownik `Pluszek`, domena kalk.antyramy.eu; GitHub `biuro-ship-it/kalk.antyramy`. Hasła w `secret/` – bez haseł tutaj.
 
 ## Historia sesji
+- **2026-11-14 (3)** – Logowanie Google (Firebase `crm-antyramy`, konta z `ADMIN_EMAILS`), sesje w bazie, hasło awaryjne za flagą (#014); gałąź `logowanie-google`.
 - **2026-11-14 (2)** – Etap 1, sesja 1 na gałęzi `naprawa-audyt`: 1.0 (limit logowań, sekrety poza HTML i backupem), 1.1 (testy w repo + bramka CI), 1.2 (walidacja), 1.3 (bramka cen w sync), 1.4 (sama rama). 159 testów; odczyt produkcji (Etap 0.2); repo okazało się publiczne.
 - **2026-11-14** – Audyt 4-obszarowy (bezpieczeństwo, ceny, crash test, frontend/deploy), raport `AUDYT-2026-11-14.md`; założone `INBOX.md`, `README.md`, `.env.example`; wyzwalacze INBOX w `CLAUDE.md`. Bez zmian w kodzie.
 - **2026-10-27** – Pliki schematu; naprawa wydruku (puste strony w ciemnym motywie, nagłówek); `data/` w `.gitignore`; nowa formuła antyram z 4 marżami per wypełnienie (wdrożona); nazwa pliku PDF wg wyceny.
