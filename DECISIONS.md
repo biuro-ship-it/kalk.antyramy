@@ -2,6 +2,15 @@
 
 <!-- Nowe wpisy dodawaj NA GÓRZE. Wpisy #001–#006 odtworzone 2026-10-27 z historii gita (daty przybliżone). -->
 
+## #015 – 2026-11-14 – Logo w aplikacji; kółka wyboru kategorii zostają
+- **Status:** obowiązuje
+- **Decyzja:**
+  - Logo Antyram trzymamy w `static/logo.jpg` (kopia `WWW-GODEK\secret\elogo6.jpg`), zamiast ładować je z `https://godek.eu/upload/elogo6.jpg`.
+    Dotyczy logo na stronie, w panelu i na stronie logowania, favicony, ikony iOS i ikon PWA.
+  - Widoczne kółka wyboru (radio) nad kafelkami kategorii i wypełnień zostają – nie ukrywamy ich klasą `.sr-only`.
+- **Dlaczego:** Plik na godek.eu zniknął (404) i kalkulator stracił logo. Kółka: decyzja Krzyśka (2026-11-14).
+- **Konsekwencje:** Zmiana logo = podmiana `static/logo.jpg` w repo. Punkt „brak `.sr-only`” z audytu (Etap 4) zamknięty bez zmian.
+
 ## #014 – 2026-11-14 – Logowanie do panelu kontem Google (Firebase), hasło tylko awaryjnie
 - **Status:** obowiązuje (zastępuje logowanie samym hasłem; realizuje etap 2.1–2.2 planu naprawy)
 - **Decyzja:**
