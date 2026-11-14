@@ -540,8 +540,9 @@ async def admin_google_session(request: Request):
         info = verify_token(id_token, config.firebase_project_id())
     except NotConfigured:
         return _err("Logowanie Google nie jest skonfigurowane na serwerze (.env).", 503)
-    except TokenError:
+    except TokenError as exc:
         register_failed_login(ip)
+        print(f"[AUTH] token Google odrzucony: {exc}")  # powód do logu serwera (bez samego tokenu)
         return _err("Logowanie Google nie powiodło się – spróbuj ponownie.", 401)
     if info.sign_in_provider != "google.com" or not info.email_verified:
         register_failed_login(ip)

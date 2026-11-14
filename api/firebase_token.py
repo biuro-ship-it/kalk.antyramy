@@ -20,6 +20,18 @@ CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@syste
 CLOCK_SKEW_S = 10
 
 
+def _tls_verify():
+    """Na Windows z antywirusem (AVG/Avast podmienia certyfikaty HTTPS) Python nie ufa jego CA –
+    wtedy truststore (magazyn certyfikatów systemu). Pakiet jest tylko w requirements-dev; na serwerze
+    (FreeBSD) go nie ma i zostaje zwykła weryfikacja certifi. Tylko dla pobierania certyfikatów Google."""
+    try:
+        import ssl
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except ImportError:
+        return True
+
+
 class TokenError(Exception):
     """Token nieprawidłowy, wygasły albo wystawiony dla innego projektu → 401."""
 
@@ -49,7 +61,7 @@ class _CertCache:
         with self._lock:
             if self._certs and time.monotonic() < self._valid_until:
                 return self._certs
-            response = httpx.get(CERTS_URL, timeout=10)
+            response = httpx.get(CERTS_URL, timeout=10, verify=_tls_verify())
             response.raise_for_status()
             match = re.search(r"max-age=(\d+)", response.headers.get("Cache-Control", ""))
             self._certs = response.json()
@@ -69,7 +81,7 @@ def verify_token(token: str, project_id: str, certs: dict[str, str] | None = Non
         try:
             certs = _cert_cache.get()
         except httpx.HTTPError as exc:
-            raise TokenError("Nie udało się pobrać certyfikatów Google – spróbuj ponownie") from exc
+            raise TokenError(f"Nie udało się pobrać certyfikatów Google: {type(exc).__name__}: {str(exc)[:150]}") from exc
     try:
         # Sprawdza podpis (po kid), exp, iat i aud == project_id.
         data = jwt.decode(token, certs=certs, audience=project_id, clock_skew_in_seconds=CLOCK_SKEW_S)

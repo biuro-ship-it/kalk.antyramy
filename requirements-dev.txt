@@ -4,3 +4,5 @@
 pytest==9.0.3
 # podpisywanie testowych tokenów JWT (tylko testy; produkcja weryfikuje przez rsa)
 cryptography>=43
+# Windows z antywirusem podmieniającym HTTPS (AVG): certyfikaty Google przez magazyn systemu (api/firebase_token.py)
+truststore>=0.9
