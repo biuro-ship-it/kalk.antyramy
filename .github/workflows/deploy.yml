@@ -5,7 +5,26 @@ on:
     branches: [main]
 
 jobs:
+  # Bramka: deploy rusza tylko przy zielonych testach (niezmiennik: cena w kalkulatorze = cena w WooCommerce).
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (wersje jak na produkcji)
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -q
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -33,6 +52,7 @@ jobs:
             --exclude='mockup-ui.html' \
             --exclude='.github/' \
             --exclude='tests/' \
+            --exclude='pytest.ini' \
             --exclude='requirements-dev.txt' \
             --exclude='static/' \
             ./ Pluszek@s61.mydevil.net:/home/Pluszek/domains/kalk.antyramy.eu/public_python/
