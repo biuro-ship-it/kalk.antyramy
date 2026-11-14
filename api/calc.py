@@ -4,6 +4,7 @@ Każdy element materiałowy ma własną marżę ustawianą globalnie.
 Marża listwy pochodzi z profilu (margin_hurt).
 Antyramy mają osobną, prostą formułę: jedna marża na wypełnienie (margin_ant_*).
 """
+import math
 from typing import Optional
 
 FORMATS_CONFIG: dict = {
@@ -58,15 +59,27 @@ def front_spec(front_type: str) -> dict:
     return FRONT_TYPES.get(front_type, FRONT_TYPES[DEFAULT_FRONT])
 
 
-def _num(settings: dict, key: str, default: float) -> float:
-    """Bezpieczna konwersja ustawienia na float — pusty/niepoprawny tekst → default."""
-    value = settings.get(key, default)
+def _to_finite(value) -> Optional[float]:
+    """Liczba skończona albo None (pusty, tekst, NaN, inf). Przecinek dziesiętny OK."""
     if value is None or value == "":
-        return float(default)
+        return None
     try:
-        return float(value)
-    except (TypeError, ValueError):
-        return float(default)
+        f = float(str(value).replace(",", ".")) if isinstance(value, str) else float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _num(settings: dict, key: str, default: float) -> float:
+    """Bezpieczna konwersja ustawienia na float — pusty/niepoprawny/NaN/inf → default."""
+    f = _to_finite(settings.get(key, default))
+    return float(default) if f is None else f
+
+
+def _pnum(profile: dict, key: str, default: float) -> float:
+    """Pole profilu jako liczba; brak, 0, tekst, NaN → default (zachowuje dawne `or default`)."""
+    f = _to_finite(profile.get(key))
+    return float(default) if not f else f
 
 
 def _apply_margin(cost: float, margin_pct: float) -> float:
@@ -93,7 +106,11 @@ def calculate_price(
 
     w, h, s_cat, p_cat, clip_count, hook_count = FORMATS_CONFIG[format_name]
 
-    s_width      = float(profile.get("width_mm", 0) or 0)
+    # wyjątki per format z bazy: tekst / NaN / inf → brak wyjątku (zamiast 500)
+    margin_override = _to_finite(margin_override)
+    labor_override  = _to_finite(labor_override)
+
+    s_width      = _pnum(profile, "width_mm", 0)
     odpad        = 8  # stałe 8 cm odpadu na narożniki
 
     # długość listwy w metrach: 2*(wys+dł) + 8*szer_listwy_cm
@@ -105,6 +122,11 @@ def calculate_price(
     is_sama_rama = front_type == "sama_rama"
     front        = front_spec(front_type)
 
+    # Antyrama bez wypełnienia nie ma wyceny (dawała 0,00 zł) — decyzja B (#010):
+    # brak ceny, więc ani strona, ani sync do WooCommerce jej nie pokażą/wyślą.
+    if is_antyrama and is_sama_rama:
+        return {}
+
     # ── ceny zakupu ──────────────────────────────────────────────────
     front_cost  = _num(settings, front["price_key"], 0) if front["price_key"] else 0.0
     back_cost   = _num(settings, "back_price_m2", 0)
@@ -112,7 +134,7 @@ def calculate_price(
     hook_cost   = _num(settings, "hook_price", 0)
     alu_kit_c   = _num(settings, "alu_kit_price", 0)
     pp_cost     = _num(settings, "pp_price_m2", 0)
-    mb_cost     = float(profile.get("price_mb", 0) or 0)
+    mb_cost     = _pnum(profile, "price_mb", 0)
     vat         = _num(settings, "vat", 23)
 
     # ── antyrama z wypełnieniem: prosta formuła, jedna marża na wypełnienie ──
@@ -141,7 +163,7 @@ def calculate_price(
                      if front["margin_key"] else 0.0)
     margin_back   = _num(settings, "margin_back", 20)
     margin_pp     = _num(settings, "margin_pp", 30)
-    margin_frame  = float(profile.get("margin_hurt", 40) or 40)   # marża listwy z profilu
+    margin_frame  = _pnum(profile, "margin_hurt", 40)   # marża listwy z profilu (0/brak → 40, jak dotąd)
     margin_alu    = _num(settings, "margin_alu_kit", 20)
     margin_clips  = _num(settings, "margin_clips", 20)
 
@@ -211,7 +233,7 @@ def calculate_all(
     for fmt in FORMATS_CONFIG:
         key = f"{mode}__{fmt}"
         exc = margin_exceptions.get(key, {})
-        results.append(calculate_price(
+        r = calculate_price(
             format_name=fmt,
             profile=profile,
             settings=settings,
@@ -221,5 +243,7 @@ def calculate_all(
             labor_override=exc.get("labor"),
             margin_override=exc.get("margin"),
             mode=mode,
-        ))
+        )
+        if r:  # pusty wynik = brak wyceny (np. antyrama „sama rama”) — nie pokazujemy karty
+            results.append(r)
     return results

@@ -207,7 +207,7 @@ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);tra
           <p class="section-label">2. Wypełnienie</p>
           <div class="fill-grid">
             {% for val, spec in front_types.items() %}
-            <label>
+            <label{% if val == 'sama_rama' and category == 'antyrama' %} style="display:none"{% endif %}>
               <input type="radio" name="front_type" value="{{ val }}" class="sr-only fill-radio"
                 {{ 'checked' if (front_type==val or (not front_type and val=='szklo')) }}>
               <div class="fill-tile {{ 'active' if (front_type==val or (not front_type and val=='szklo')) }}">{{ spec.label }}</div>
@@ -452,10 +452,22 @@ document.querySelectorAll('.fill-tile').forEach(t=>t.addEventListener('click',()
   if(inp){inp.checked=true;inp.dispatchEvent(new Event('change'));}
 }));
 
+function toggleSamaRama(cat){
+  // antyrama bez wypełnienia nie ma wyceny (decyzja B) — chowamy kafelek „Sama rama”
+  const sr=document.querySelector('.fill-radio[value="sama_rama"]');
+  if(!sr)return;
+  sr.closest('label').style.display = cat==='antyrama' ? 'none' : '';
+  if(cat==='antyrama' && sr.checked){
+    const glass=document.querySelector('.fill-radio[value="szklo"]');
+    if(glass){glass.checked=true;glass.dispatchEvent(new Event('change'));}
+  }
+}
+
 function filterProfiles(cat){
   const pc=document.getElementById('profileContainer');
   const pp=document.getElementById('ppLabel');
   const sel=document.getElementById('profileSelect');
+  toggleSamaRama(cat);
   if(cat==='antyrama'){pc.style.display='none';pp.style.display='none';return;}
   pc.style.display='';pp.style.display='';
   Array.from(sel.options).forEach(o=>{if(!o.value)return;o.hidden=o.dataset.cat!==cat;});

@@ -7,7 +7,7 @@ import hashlib
 import secrets
 import time
 
-from .database import get_conn
+from .database import get_conn, LOGIN_ATTEMPTS_DDL
 
 SALT = "antyramy_kalk_2026"
 COOKIE_NAME = "kalk_admin"
@@ -65,6 +65,7 @@ def login_blocked(ip: str) -> bool:
     """True, gdy z tego adresu (albo łącznie) było za dużo nieudanych prób w oknie."""
     since = time.time() - LOGIN_WINDOW_S
     with get_conn() as conn:
+        conn.execute(LOGIN_ATTEMPTS_DDL)
         conn.execute("DELETE FROM login_attempts WHERE ts < ?", (since,))
         per_ip = conn.execute(
             "SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND ts >= ?", (ip, since)
@@ -77,9 +78,11 @@ def login_blocked(ip: str) -> bool:
 
 def register_failed_login(ip: str) -> None:
     with get_conn() as conn:
+        conn.execute(LOGIN_ATTEMPTS_DDL)
         conn.execute("INSERT INTO login_attempts (ip, ts) VALUES (?, ?)", (ip, time.time()))
 
 
 def clear_failed_logins(ip: str) -> None:
     with get_conn() as conn:
+        conn.execute(LOGIN_ATTEMPTS_DDL)
         conn.execute("DELETE FROM login_attempts WHERE ip = ?", (ip,))

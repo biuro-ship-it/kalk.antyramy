@@ -13,6 +13,8 @@ from fastapi import FastAPI, File, Form, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
+import sqlite3
 
 from .database import init_db, get_conn
 from .calc import _num, calculate_all, front_spec, FRONT_TYPES, DEFAULT_FRONT
@@ -22,6 +24,9 @@ from .auth import (
 )
 from .archive import create_archive, list_archives
 from .wc_sync import sync_profile
+from .validation import (
+    SaveMarginsBody, ProfileBody, WcLinksBody, clean_settings, format_validation_error,
+)
 
 BASE_DIR = Path(__file__).parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -84,6 +89,31 @@ def _is_admin(request: Request) -> bool:
     return verify_cookie(token) if token else False
 
 
+def _err(message: str, status: int) -> JSONResponse:
+    return JSONResponse({"ok": False, "error": message}, status_code=status)
+
+
+async def _json_body(request: Request, model):
+    """Ciało żądania → model Pydantic. Zwraca (obiekt, None) albo (None, odpowiedź błędu)."""
+    try:
+        raw = await request.json()
+    except Exception:
+        return None, _err("Niepoprawny JSON", 400)
+    try:
+        return model.model_validate(raw), None
+    except ValidationError as e:
+        return None, _err(format_validation_error(e), 422)
+
+
+MAX_DB_ID = 2**63 - 1  # większe liczby SQLite odrzuca wyjątkiem (było 500)
+
+
+def _profile_exists(conn, profile_id: int) -> bool:
+    if not 0 < profile_id <= MAX_DB_ID:
+        return False
+    return conn.execute("SELECT 1 FROM profiles WHERE id=?", (profile_id,)).fetchone() is not None
+
+
 # nazwa pliku PDF przy wydruku wyceny (document.title) — jedno miejsce slugowania
 ANTYRAMA_PRINT_NAMES = {
     "szklo":     "antyrama_szklo",
@@ -140,6 +170,10 @@ async def calculate(
     # nieznane wypełnienie (stary link, ręcznie spreparowany POST) → domyślne szkło
     if front_type not in FRONT_TYPES:
         front_type = DEFAULT_FRONT
+    # antyrama „sama rama” nie ma wyceny (decyzja B) — kafelek jest ukryty, a ręczny POST
+    # dostaje domyślne szkło zamiast cen 0,00 zł
+    if category == "antyrama" and front_type == "sama_rama":
+        front_type = DEFAULT_FRONT
 
     if category == "antyrama":
         # Osobny wirtualny wiersz (active=0) dla szkła i pleksy — niezerowe id
@@ -154,8 +188,11 @@ async def calculate(
         profile["margin_hurt"] = _num(s, "margin_antyrama", 35)
         profile["code"] = "ANTYRAMA"  # czytelny nagłówek karty zamiast ANTYRAMA_GLASS/PLEXA
     else:
-        pid = int(profile_id) if profile_id and str(profile_id).strip() else None
-        if not pid:
+        try:
+            pid = int(str(profile_id).strip()) if profile_id and str(profile_id).strip() else None
+        except (ValueError, OverflowError):
+            pid = None  # 'abc', '1.5', 'NaN' … → jak brak profilu
+        if not pid or pid < 0 or pid > 2**63 - 1:
             return RedirectResponse("/", status_code=303)
         with get_conn() as conn:
             row = conn.execute("SELECT * FROM profiles WHERE id=? AND active=1", (pid,)).fetchone()
@@ -191,24 +228,29 @@ async def calculate(
 async def save_margins(request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False, "error": "Brak autoryzacji"}, status_code=403)
-    data = await request.json()
+    body, error = await _json_body(request, SaveMarginsBody)
+    if error:
+        return error
     with get_conn() as conn:
+        for pid in {u.profile_id for u in body.updates} | ({body.profile_id} if body.profile_id else set()):
+            if not _profile_exists(conn, pid):
+                return _err(f"Profil {pid} nie istnieje", 404)
         # antyramy liczą się z 4 marż per wypełnienie — marż per format dla nich nie zapisujemy
         antyrama_ids = {r["id"] for r in conn.execute(
             "SELECT id FROM profiles WHERE category='antyrama'").fetchall()}
-        for u in data.get("updates", []):
-            if int(u["profile_id"]) in antyrama_ids:
+        for u in body.updates:
+            if u.profile_id in antyrama_ids:
                 continue
             conn.execute("""
                 INSERT INTO format_margins (mode, profile_id, format, margin, labor)
                 VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(mode, profile_id, format) DO UPDATE SET
                     margin=excluded.margin, labor=excluded.labor
-            """, (u["mode"], u["profile_id"], u["format"], u["margin"], u["labor"]))
-        if data.get("profile_id"):
+            """, (u.mode, u.profile_id, u.format, u.margin, u.labor))
+        if body.profile_id:
             conn.execute(
                 "UPDATE profiles SET img_url=?, description=?, shop_url=? WHERE id=?",
-                (data.get("img_url", ""), data.get("description", ""), data.get("shop_url", ""), data["profile_id"])
+                (body.img_url, body.description, body.shop_url, body.profile_id)
             )
     return JSONResponse({"ok": True})
 
@@ -219,12 +261,19 @@ async def save_margins(request: Request):
 async def add_profile(request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
-    data = await request.json()
-    with get_conn() as conn:
-        cur = conn.execute("""
-            INSERT INTO profiles (code, name, category, width_mm, price_mb, margin_hurt, img_url, description, shop_url, sort_order)
-            VALUES (:code, :name, :category, :width_mm, :price_mb, :margin_hurt, :img_url, :description, :shop_url, :sort_order)
-        """, data)
+    body, error = await _json_body(request, ProfileBody)
+    if error:
+        return error
+    data = body.model_dump()
+    data.pop("active", None)
+    try:
+        with get_conn() as conn:
+            cur = conn.execute("""
+                INSERT INTO profiles (code, name, category, width_mm, price_mb, margin_hurt, img_url, description, shop_url, sort_order)
+                VALUES (:code, :name, :category, :width_mm, :price_mb, :margin_hurt, :img_url, :description, :shop_url, :sort_order)
+            """, data)
+    except sqlite3.IntegrityError:
+        return _err(f"Profil o kodzie '{body.code}' już istnieje", 409)
     return JSONResponse({"ok": True, "id": cur.lastrowid})
 
 
@@ -232,16 +281,25 @@ async def add_profile(request: Request):
 async def update_profile(profile_id: int, request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
-    data = await request.json()
+    body, error = await _json_body(request, ProfileBody)
+    if error:
+        return error
+    data = body.model_dump()
+    data.pop("sort_order", None)
     data["id"] = profile_id
-    with get_conn() as conn:
-        conn.execute("""
-            UPDATE profiles SET
-                code=:code, name=:name, category=:category,
-                width_mm=:width_mm, price_mb=:price_mb, margin_hurt=:margin_hurt,
-                img_url=:img_url, description=:description, shop_url=:shop_url, active=:active
-            WHERE id=:id
-        """, data)
+    try:
+        with get_conn() as conn:
+            if not _profile_exists(conn, profile_id):
+                return _err(f"Profil {profile_id} nie istnieje", 404)
+            conn.execute("""
+                UPDATE profiles SET
+                    code=:code, name=:name, category=:category,
+                    width_mm=:width_mm, price_mb=:price_mb, margin_hurt=:margin_hurt,
+                    img_url=:img_url, description=:description, shop_url=:shop_url, active=:active
+                WHERE id=:id
+            """, data)
+    except sqlite3.IntegrityError:
+        return _err(f"Profil o kodzie '{body.code}' już istnieje", 409)
     return JSONResponse({"ok": True})
 
 
@@ -250,6 +308,8 @@ async def delete_profile(profile_id: int, request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
     with get_conn() as conn:
+        if not _profile_exists(conn, profile_id):
+            return _err(f"Profil {profile_id} nie istnieje", 404)
         conn.execute("UPDATE profiles SET active=0 WHERE id=?", (profile_id,))
     return JSONResponse({"ok": True})
 
@@ -260,16 +320,19 @@ async def delete_profile(profile_id: int, request: Request):
 async def update_settings(request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
-    data = await request.json()
+    try:
+        data = await request.json()
+    except Exception:
+        return _err("Niepoprawny JSON", 400)
+    try:
+        cleaned = clean_settings(data)
+    except ValueError as e:
+        return _err(f"Niepoprawne ustawienia – {e}", 422)
     with get_conn() as conn:
-        for key, value in data.items():
-            if key == "admin_password_hash":
-                continue
-            if value is None or str(value).strip() == "":
-                continue  # pustych pól nie zapisujemy — zostaje poprzednia wartość
+        for key, value in cleaned.items():
             conn.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-                (key, str(value))
+                (key, value)
             )
     return JSONResponse({"ok": True})
 
@@ -289,6 +352,8 @@ async def get_wc_links(profile_id: int, request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
     with get_conn() as conn:
+        if not _profile_exists(conn, profile_id):
+            return _err(f"Profil {profile_id} nie istnieje", 404)
         rows = conn.execute(
             "SELECT wc_product_id FROM wc_links WHERE profile_id=? ORDER BY wc_product_id",
             (profile_id,)
@@ -301,9 +366,13 @@ async def set_wc_links(profile_id: int, request: Request):
     """Zastępuje całą listę powiązanych produktów WC dla profilu."""
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
-    data = await request.json()
-    ids = [int(i) for i in data.get("ids", []) if str(i).strip().isdigit()]
+    body, error = await _json_body(request, WcLinksBody)
+    if error:
+        return error
+    ids = body.ids
     with get_conn() as conn:
+        if not _profile_exists(conn, profile_id):
+            return _err(f"Profil {profile_id} nie istnieje", 404)
         conn.execute("DELETE FROM wc_links WHERE profile_id=?", (profile_id,))
         for wc_id in ids:
             conn.execute(
@@ -317,6 +386,8 @@ async def set_wc_links(profile_id: int, request: Request):
 async def sync_wc(profile_id: int, request: Request):
     if not _is_admin(request):
         return JSONResponse({"ok": False}, status_code=403)
+    if not 0 < profile_id <= MAX_DB_ID:
+        return _err("Profil nie istnieje", 404)
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM profiles WHERE id=?", (profile_id,)).fetchone()
     if not row:

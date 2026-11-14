@@ -142,3 +142,15 @@ def test_backup_bez_sekretow():
     # baza produkcyjna nietknięta — sekrety zostają
     with get_conn() as conn:
         assert conn.execute("SELECT value FROM settings WHERE key='wc_secret'").fetchone()[0] == WC_SECRET
+
+
+def test_logowanie_dziala_gdy_brak_tabeli_prob():
+    # baza przywrócona z kopii przy działającej aplikacji (bez login_attempts) → nie 500
+    with get_conn() as conn:
+        conn.execute("DROP TABLE login_attempts")
+    set_password(PASSWORD)
+    c = TestClient(app)
+    zle = c.post("/admin/login", data={"password": "zle"}, follow_redirects=False)
+    assert zle.status_code == 200
+    ok = c.post("/admin/login", data={"password": PASSWORD}, follow_redirects=False)
+    assert ok.status_code == 303

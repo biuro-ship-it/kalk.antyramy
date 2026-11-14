@@ -7,6 +7,16 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).parent.parent / "data" / "cennik.db"
 
+# Tworzona w init_db() i — na wypadek bazy przywróconej z kopii przy działającej
+# aplikacji — także przez funkcje logowania (api/auth.py), żeby logowanie nie dało 500.
+LOGIN_ATTEMPTS_DDL = """
+    CREATE TABLE IF NOT EXISTS login_attempts (
+        id  INTEGER PRIMARY KEY AUTOINCREMENT,
+        ip  TEXT NOT NULL,
+        ts  REAL NOT NULL
+    )
+"""
+
 
 def get_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
@@ -110,13 +120,7 @@ def init_db() -> None:
                 pass
 
         # Nieudane próby logowania (limit prób – api/auth.py)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS login_attempts (
-                id  INTEGER PRIMARY KEY AUTOINCREMENT,
-                ip  TEXT NOT NULL,
-                ts  REAL NOT NULL
-            )
-        """)
+        conn.execute(LOGIN_ATTEMPTS_DDL)
 
         # Tabela powiązań profil ↔ produkty WooCommerce (wiele ID per profil)
         conn.execute("""
