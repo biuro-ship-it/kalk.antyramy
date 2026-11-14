@@ -6,7 +6,7 @@
 <title>Admin — Antyramy Kalkulator</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:system-ui,sans-serif;background:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+body{font-family:system-ui,sans-serif;background:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;}
 .card{background:#1e293b;border:.5px solid rgba(255,255,255,.1);border-radius:20px;padding:40px;width:100%;max-width:360px;}
 .logo{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
 .logo img{width:36px;height:36px;border-radius:8px;}
@@ -15,9 +15,18 @@ body{font-family:system-ui,sans-serif;background:#0f172a;min-height:100vh;displa
 label{display:block;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.15em;color:#64748b;margin-bottom:6px;}
 input[type=password]{width:100%;background:#0f172a;border:.5px solid rgba(255,255,255,.12);border-radius:9px;padding:12px 14px;font-size:14px;color:#f1f5f9;outline:none;margin-bottom:16px;}
 input[type=password]:focus{border-color:#3b82f6;}
-button{-webkit-appearance:none;appearance:none;width:100%;background-color:#ea580c!important;color:#fff!important;border:none!important;border-radius:10px;padding:14px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.15em;cursor:pointer;}
-button:hover{background-color:#c2410c!important;}
-.error{background:rgba(220,38,38,.1);border:.5px solid rgba(220,38,38,.3);border-radius:8px;padding:10px 12px;font-size:11px;color:#fca5a5;margin-bottom:16px;}
+.btn{-webkit-appearance:none;appearance:none;width:100%;border:none;border-radius:10px;padding:14px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.15em;cursor:pointer;}
+.btn-pass{background-color:#ea580c;color:#fff;}
+.btn-pass:hover{background-color:#c2410c;}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1e293b;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:700;}
+.btn-google:hover{background:#f1f5f9;}
+.btn-google:disabled{opacity:.6;cursor:wait;}
+.btn-google svg{width:18px;height:18px;}
+.error{background:rgba(220,38,38,.1);border:.5px solid rgba(220,38,38,.3);border-radius:8px;padding:10px 12px;font-size:12px;color:#fca5a5;margin-bottom:16px;}
+.hidden{display:none;}
+.note{background:rgba(245,158,11,.1);border:.5px solid rgba(245,158,11,.35);border-radius:8px;padding:10px 12px;font-size:12px;color:#fcd34d;margin-bottom:16px;line-height:1.5;}
+.sep{display:flex;align-items:center;gap:10px;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.15em;margin:22px 0 16px;}
+.sep::before,.sep::after{content:"";flex:1;height:.5px;background:rgba(255,255,255,.12);}
 </style>
 </head>
 <body>
@@ -29,14 +38,82 @@ button:hover{background-color:#c2410c!important;}
       <div class="logo-sub">Panel administratora</div>
     </div>
   </div>
-  {% if error %}
-  <div class="error">{{ error }}</div>
+
+  <div class="error {{ '' if error else 'hidden' }}" role="alert" data-login-error>{{ error }}</div>
+
+  {% if firebase_config %}
+  <button type="button" class="btn btn-google" data-google-login>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.9l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1c.9-2.8 3.5-4.9 6.6-4.9z"/></svg>
+    <span data-label>Zaloguj przez Google</span>
+  </button>
+  {% else %}
+  <div class="note">Logowanie Google nie jest skonfigurowane. Uzupełnij <code>FIREBASE_*</code> i <code>ADMIN_EMAILS</code> w pliku <code>.env</code> na serwerze (wzór: <code>.env.example</code>).</div>
   {% endif %}
+
+  {% if password_login %}
+  <div class="sep">awaryjnie: hasło</div>
   <form method="post" action="/admin/login">
-    <label>Hasło dostępu</label>
-    <input type="password" name="password" autofocus placeholder="••••••••">
-    <button type="submit">Zaloguj się →</button>
+    <label for="password">Hasło dostępu</label>
+    <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password">
+    <button type="submit" class="btn btn-pass">Zaloguj hasłem →</button>
   </form>
+  {% endif %}
 </div>
+
+{% if firebase_config %}
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, setPersistence, inMemoryPersistence }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const config = {{ firebase_config|tojson }};
+  const button = document.querySelector("[data-google-login]");
+  const label = button.querySelector("[data-label]");
+  const errorBox = document.querySelector("[data-login-error]");
+  const auth = getAuth(initializeApp(config));
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" }); // przy kilku kontach Google łatwo wejść nie tym
+
+  const MESSAGES = {
+    "auth/unauthorized-domain": "Ten adres nie jest dodany w Firebase (Authentication → Ustawienia → Autoryzowane domeny). Lokalnie użyj http://localhost:8000.",
+    "auth/popup-blocked": "Przeglądarka zablokowała okno logowania – zezwól na wyskakujące okna i spróbuj ponownie.",
+    "auth/network-request-failed": "Brak połączenia z Google – sprawdź internet.",
+  };
+
+  function showError(text) {
+    errorBox.textContent = text;
+    errorBox.classList.remove("hidden");
+  }
+
+  button.addEventListener("click", async () => {
+    errorBox.classList.add("hidden");
+    button.disabled = true;
+    label.textContent = "Logowanie…";
+    try {
+      await setPersistence(auth, inMemoryPersistence); // sesję trzyma serwer (ciasteczko), nie Firebase
+      const result = await signInWithPopup(auth, provider);
+      const idToken = await result.user.getIdToken();
+      const response = await fetch("/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_token: idToken }),
+        credentials: "same-origin",
+      });
+      const data = await response.json().catch(() => ({}));
+      await signOut(auth);
+      if (!response.ok) throw { message: data.error || "Logowanie nie powiodło się (HTTP " + response.status + ")." };
+      window.location.assign(data.redirect || "/admin");
+      return;
+    } catch (e) {
+      const code = e && e.code;
+      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+        showError(MESSAGES[code] || (e && e.message && !code ? e.message : "Logowanie Google nie powiodło się. Spróbuj ponownie."));
+      }
+    }
+    button.disabled = false;
+    label.textContent = "Zaloguj przez Google";
+  });
+</script>
+{% endif %}
 </body>
 </html>

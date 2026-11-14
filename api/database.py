@@ -17,6 +17,16 @@ LOGIN_ATTEMPTS_DDL = """
     )
 """
 
+# Sesje admina (api/auth.py): w bazie tylko hash tokenu z ciasteczka.
+ADMIN_SESSIONS_DDL = """
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+        token_hash TEXT PRIMARY KEY,
+        email      TEXT NOT NULL,
+        created    REAL NOT NULL,
+        expires    REAL NOT NULL
+    )
+"""
+
 
 def get_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
@@ -121,6 +131,7 @@ def init_db() -> None:
 
         # Nieudane próby logowania (limit prób – api/auth.py)
         conn.execute(LOGIN_ATTEMPTS_DDL)
+        conn.execute(ADMIN_SESSIONS_DDL)
 
         # Tabela powiązań profil ↔ produkty WooCommerce (wiele ID per profil)
         conn.execute("""

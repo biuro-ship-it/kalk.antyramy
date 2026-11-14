@@ -18,10 +18,14 @@ import sqlite3
 
 from .database import init_db, get_conn
 from .calc import _num, calculate_all, front_spec, FRONT_TYPES, DEFAULT_FRONT
+from . import config
 from .auth import (
-    verify_password, verify_cookie, make_session_token, set_password,
+    COOKIE_NAME, PASSWORD_LOGIN_EMAIL, SESSION_TTL_S,
+    verify_password, verify_cookie, set_password,
+    create_session, session_email, delete_session,
     login_blocked, register_failed_login, clear_failed_logins,
 )
+from .firebase_token import NotConfigured, TokenError, verify_token
 from .archive import create_archive, list_archives
 from .wc_sync import sync_profile
 from .validation import (
@@ -337,12 +341,21 @@ async def update_settings(request: Request):
     return JSONResponse({"ok": True})
 
 
+MIN_PASSWORD_LEN = 10
+
+
 @app.post("/api/set-password")
 async def change_password(request: Request, new_password: str = Form(...)):
-    if not _is_admin(request):
+    """Hasło awaryjne (używane tylko przy ADMIN_PASSWORD_LOGIN=1). Zmiana wylogowuje wszystkie sesje."""
+    email = session_email(request.cookies.get(COOKIE_NAME))
+    if not email:
         return JSONResponse({"ok": False}, status_code=403)
+    if len(new_password.strip()) < MIN_PASSWORD_LEN:
+        return _err(f"Hasło musi mieć co najmniej {MIN_PASSWORD_LEN} znaków.", 422)
     set_password(new_password)
-    return RedirectResponse("/admin", status_code=303)
+    response = RedirectResponse("/admin", status_code=303)
+    _set_session_cookie(response, request, create_session(email))  # bieżący admin zostaje zalogowany
+    return response
 
 
 # ── API admin — WooCommerce ────────────────────────────────────────────────────
@@ -467,34 +480,87 @@ async def make_archive(request: Request, note: str = Form("")):
 
 HIDDEN_SETTINGS = ("admin_password_hash", "wc_secret")
 
+LOGIN_BLOCKED_MSG = "Za dużo nieudanych prób. Spróbuj ponownie za 15 minut."
+GOOGLE_DENIED_MSG = "To konto Google nie ma dostępu do panelu."
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _set_session_cookie(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(COOKIE_NAME, token, httponly=True, max_age=SESSION_TTL_S,
+                        samesite="Lax", secure=config.cookie_secure(request), path="/")
+
+
+def _login_page(request: Request, error: str = "", status_code: int = 200):
+    return templates.TemplateResponse(request, "admin/login.html", {
+        "error": error,
+        "firebase_config": config.firebase_web_config(),
+        "password_login": config.password_login_enabled(),
+    }, status_code=status_code)
+
+
 @app.get("/admin/login", response_class=HTMLResponse)
 async def admin_login(request: Request):
-    return templates.TemplateResponse(request, "admin/login.html", {"error": ""})
+    if _is_admin(request):
+        return RedirectResponse("/admin", status_code=303)
+    return _login_page(request)
 
 
 @app.post("/admin/login")
 async def admin_login_post(request: Request, password: str = Form(...)):
-    ip = request.client.host if request.client else "unknown"
+    """Awaryjne logowanie hasłem – działa tylko przy ADMIN_PASSWORD_LOGIN=1 (decyzja #014)."""
+    if not config.password_login_enabled():
+        return _login_page(request, "Logowanie hasłem jest wyłączone – zaloguj się kontem Google.", 403)
+    ip = _client_ip(request)
     if login_blocked(ip):
-        return templates.TemplateResponse(request, "admin/login.html", {
-            "error": "Za dużo nieudanych prób. Spróbuj ponownie za 15 minut."
-        }, status_code=429)
+        return _login_page(request, LOGIN_BLOCKED_MSG, 429)
     if not verify_password(password):
         register_failed_login(ip)
-        return templates.TemplateResponse(request, "admin/login.html", {
-            "error": "Nieprawidłowe hasło"
-        })
+        return _login_page(request, "Nieprawidłowe hasło")
     clear_failed_logins(ip)
-    token = make_session_token(password)
     response = RedirectResponse("/admin", status_code=303)
-    response.set_cookie("kalk_admin", token, httponly=True, max_age=604800, samesite="Lax")  # 7 dni
+    _set_session_cookie(response, request, create_session(PASSWORD_LOGIN_EMAIL))
+    return response
+
+
+@app.post("/admin/session")
+async def admin_google_session(request: Request):
+    """ID token Firebase (Google) → sprawdzenie podpisu i listy kont → sesja w ciasteczku."""
+    ip = _client_ip(request)
+    if login_blocked(ip):
+        return _err(LOGIN_BLOCKED_MSG, 429)
+    try:
+        data = await request.json()
+        id_token = data.get("id_token") if isinstance(data, dict) else None
+    except Exception:
+        return _err("Niepoprawny JSON", 400)
+    try:
+        info = verify_token(id_token, config.firebase_project_id())
+    except NotConfigured:
+        return _err("Logowanie Google nie jest skonfigurowane na serwerze (.env).", 503)
+    except TokenError:
+        register_failed_login(ip)
+        return _err("Logowanie Google nie powiodło się – spróbuj ponownie.", 401)
+    if info.sign_in_provider != "google.com" or not info.email_verified:
+        register_failed_login(ip)
+        return _err("Dozwolone jest tylko zweryfikowane konto Google.", 403)
+    if info.email not in config.admin_emails():
+        register_failed_login(ip)
+        print(f"[AUTH] odmowa logowania Google: {info.email}")
+        return _err(GOOGLE_DENIED_MSG, 403)
+    clear_failed_logins(ip)
+    response = JSONResponse({"ok": True, "redirect": "/admin"})
+    _set_session_cookie(response, request, create_session(info.email))
     return response
 
 
 @app.get("/admin/logout")
-async def admin_logout():
+async def admin_logout(request: Request):
+    delete_session(request.cookies.get(COOKIE_NAME))  # sesja unieważniona także na serwerze
     response = RedirectResponse("/", status_code=303)
-    response.delete_cookie("kalk_admin")
+    response.delete_cookie(COOKIE_NAME, path="/")
     return response
 
 
@@ -513,4 +579,6 @@ async def admin_panel(request: Request):
         "settings": s,
         "wc_secret_set": wc_secret_set,
         "archives": list_archives(),
+        "admin_email": session_email(request.cookies.get(COOKIE_NAME)),
+        "password_login": config.password_login_enabled(),
     })

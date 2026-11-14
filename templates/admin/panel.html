@@ -61,6 +61,7 @@ textarea{resize:vertical;min-height:80px;}
     Antyramy — Panel Admina
   </div>
   <div class="topbar-right">
+    {% if admin_email %}<span class="lnk" title="Zalogowane konto">{{ admin_email }}</span>{% endif %}
     <a href="/" class="lnk">&#8592; Kalkulator</a>
     <a href="/admin/logout"><button class="btn btn-slate">Wyloguj</button></a>
   </div>
@@ -240,11 +241,16 @@ textarea{resize:vertical;min-height:80px;}
 
   <!-- ZMIANA HASŁA -->
   <div class="section">
-    <div class="section-title">&#128274; Zmiana hasła</div>
+    <div class="section-title">&#128274; Hasło awaryjne</div>
+    <p style="font-size:11px;color:#64748b;margin-bottom:10px">
+      Na co dzień logowanie kontem Google. Hasło działa tylko, gdy na serwerze w <code>.env</code> jest
+      <code>ADMIN_PASSWORD_LOGIN=1</code> (teraz: <b>{{ 'włączone' if password_login else 'wyłączone' }}</b>).
+      Zmiana hasła wylogowuje pozostałe sesje. Minimum 10 znaków.
+    </p>
     <form method="post" action="/api/set-password" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div style="flex:1;min-width:200px">
-        <div class="field-lbl">Nowe hasło</div>
-        <input type="password" name="new_password" placeholder="••••••••" required>
+        <div class="field-lbl">Nowe hasło awaryjne</div>
+        <input type="password" name="new_password" placeholder="••••••••" minlength="10" autocomplete="new-password" required>
       </div>
       <button type="submit" class="btn btn-slate">Zmień hasło</button>
     </form>

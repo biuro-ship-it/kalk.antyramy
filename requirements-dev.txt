@@ -2,3 +2,5 @@
 # httpx (potrzebny TestClientowi) jest już w requirements.txt – jedna wersja dla produkcji i testów.
 # Uruchomienie: pip install -r requirements.txt -r requirements-dev.txt && pytest
 pytest==9.0.3
+# podpisywanie testowych tokenów JWT (tylko testy; produkcja weryfikuje przez rsa)
+cryptography>=43
