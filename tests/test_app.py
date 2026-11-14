@@ -236,3 +236,14 @@ def test_upload_image_accepts_small_png():
     saved = BASE_DIR / body["url"].lstrip("/")
     if saved.exists():
         saved.unlink()
+
+
+def test_logo_lokalne_nie_z_godek_eu():
+    # Regresja 2026-11-14: logo z https://godek.eu/upload/elogo6.jpg zniknęło (404) – trzymamy je w static/
+    for path in ("/", "/admin/login"):
+        assert "godek.eu/upload" not in client.get(path).text
+    assert "/static/logo.jpg" in client.get("/").text
+    logo = client.get("/static/logo.jpg")
+    assert logo.status_code == 200 and logo.headers["content-type"] == "image/jpeg"
+    icons = client.get("/manifest.json").json()["icons"]
+    assert all(i["src"] == "/static/logo.jpg" for i in icons)

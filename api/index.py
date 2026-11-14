@@ -446,8 +446,8 @@ async def manifest():
         "name": "Antyramy.eu — Kalkulator Ramek",
         "description": "Wycena ramek fotograficznych i obrazowych",
         "icons": [
-            {"src": "https://godek.eu/upload/elogo6.jpg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any maskable"},
-            {"src": "https://godek.eu/upload/elogo6.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable"},
+            {"src": "/static/logo.jpg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any maskable"},
+            {"src": "/static/logo.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable"},
         ],
         "start_url": "/",
         "scope": "/",
