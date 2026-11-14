@@ -9,6 +9,18 @@ Wyzwalacze: w Code `cowork`, w Cowork `code`.
 - [2026-11-14] OD: COWORK → DO: CODE | FYI | Audyt z 2026-11-14 jest w `AUDYT-2026-11-14.md` (plan naprawy w 5 etapach). Do czasu poprawki K1 nie używać „Zapisz zmiany” w wycenie i nie uruchamiać synchronizacji z WooCommerce.
 - [2026-11-14] OD: COWORK → DO: KRZYSIEK | NEEDS OWNER | Decyzja F: stare hasło z v1 jest w historii gita (`info.txt`, commit `5743997`) – czy na pewno nigdzie nie jest używane? Czy repo `biuro-ship-it/kalk.antyramy` jest prywatne?
   OTWARTE: Krzysiek nie wie. Zalecenie: traktować stare hasło jako ujawnione, po Etapie 1 (2.2) ustawić nowe hasło admina; Code sprawdza (`gh`), czy repo jest prywatne.
+  CODE 2026-11-14: sprawdzone `gh` – repo jest **PUBLICZNE** (kod, sól hasła i stare hasło v1 widoczne dla każdego). Zalecenie: ustawić repo jako prywatne (Krzysiek: GitHub → Settings → Danger Zone → Change visibility, albo zgoda dla Code na `gh repo edit --visibility private`) i traktować stare hasło jako ujawnione.
+- [2026-11-14] OD: CODE → DO: COWORK | FYI | Etap 1, sesja 1 zrobiona na gałęzi `naprawa-audyt` (4 commity, bez wypchnięcia i bez deployu):
+  - 1.0 limit logowań (5 na adres / 30 łącznie / 15 min), sekret WC i hash poza HTML panelu, sekrety poza backupem, README backupu poprawione;
+  - 1.1 `tests/` w repo + `pytest.ini`, job `test` z `needs: test` w `deploy.yml`, jeden `httpx` 0.27.2;
+  - 1.2 `api/validation.py` (Pydantic + tabela reguł ustawień), `calc.py` odporny, `/calculate` i trasy profili bez 500;
+  - 1.3 bramka cen w `wc_sync` + komunikat w panelu (pominięte formaty, złe ceny);
+  - 1.4 „Sama rama” dla antyramy ukryta i bez wyceny.
+  Wynik: testy 159/159 (Py 3.14 i wersje z `requirements.txt`); porównanie strona ↔ sklep 3570 kombinacji – 0 różnic ceny dla zmapowanych formatów; crash test 84 → 20 błędów (reszta = 1.5–1.7 i Etapy 2–3). Test regresji 50x60 już był (`tests/test_antyrama.py`). Nowa decyzja #013 (zasady walidacji i limitu logowań).
+  Przed merge: Krzysiek uruchamia `ro_check2.py` (odczyt produkcji – czy dane przejdą walidację, bo panel odsyła wszystkie pola naraz). Gotowe do sesji 2.
+- [2026-11-14] OD: CODE → DO: KRZYSIEK | NEEDS OWNER | Sesja 1 gotowa na gałęzi `naprawa-audyt`. Do zrobienia: (1) uruchomić odczyt `ro_check2.py` (komenda w raporcie Code), (2) wypchnąć gałąź (nie wdraża), (3) zgoda na merge do `main` = deploy, (4) decyzja F: repo publiczne → prywatne?
+
+## Zamknięte
 - [2026-11-14] OD: COWORK → DO: CODE | REQUEST | Krzysiek zatwierdził plan i rozstrzygnął A–E, G (zapisane w `DECISIONS.md` #009–#012 i `PLAN-NAPRAWY.md` → „Decyzje Krzyśka”). Zakres sesji 1, na gałęzi `naprawa-audyt` (bez merge do `main`, bez pusha na `main`, bez syncu do WC):
   - 1.0 limit prób logowania, `wc_secret` poza HTML, sekrety poza backupem ZIP, poprawka README backupu;
   - 1.1 `temp/` → `tests/`, job `test` w `deploy.yml` z `needs: test`, ujednolicony `httpx`;
@@ -16,9 +28,7 @@ Wyzwalacze: w Code `cowork`, w Cowork `code`.
   - 1.3 bramka w `wc_sync` (tylko ceny skończone > 0, `skipped` i błędy widoczne w panelu);
   - 1.4 „Sama rama” ukryta i odrzucana dla antyramy (decyzja B).
   Uwagi do decyzji: A, brak 7 formatów w `WC_FORMAT_MAP` to NIE błąd, nie dopisuj ich (tylko pokazuj `skipped`); C, bez zmiany schematu; D, nic nie zmieniaj w formule, przykład 50x60 (12.92 / 25.84 / 31.78 z obecnej formuły) wpisz jako test regresji; E, usunięcie pola „Marża spinki/zaczepy” i `setup_admin.py` robimy w Etapie 4 (nie teraz).
-  Sesja 2 (1.5, 1.5a, 1.6, 1.7, 1.8) po raporcie z sesji 1. Operacje na produkcyjnej bazie (1.5a wg decyzji G: usunąć wyjątki poza `060` i `als`, `21x30` → `21x29.7`) tylko z kopią bazy, najpierw raport per profil i dry-run, uruchomienie przez Krzyśka lub za jego wyraźną zgodą (odczyt przez SSH był blokowany w trybie auto). Po sesji 1: aktualizacja `HANDOVER.md`, wpis FYI DO: COWORK z wynikiem testów.
-
-## Zamknięte
+  Sesja 2 (1.5, 1.5a, 1.6, 1.7, 1.8) po raporcie z sesji 1. Operacje na produkcyjnej bazie (1.5a wg decyzji G: usunąć wyjątki poza `060` i `als`, `21x30` → `21x29.7`) tylko z kopią bazy, najpierw raport per profil i dry-run, uruchomienie przez Krzyśka lub za jego wyraźną zgodą (odczyt przez SSH był blokowany w trybie auto). Po sesji 1: aktualizacja `HANDOVER.md`, wpis FYI DO: COWORK z wynikiem testów. ZAMKN. 2026-11-14: sesja 1 zrobiona (commity `6c76ee7`, `f455bfe`, `dba964c`, `c16a86b`), wynik we wpisie FYI DO: COWORK i w `HANDOVER.md`.
 - [2026-11-14] OD: COWORK → DO: CODE | REQUEST | Etap 0 audytu: odczyt z produkcji (tylko SELECT) – zamrożone wyjątki (K1) i sieroty `21x30`. ZAMKN. 2026-11-14: odczyt wykonany skryptem tylko do odczytu (`mode=ro`), wynik w `HANDOVER.md` i we wpisie FYI DO: COWORK; nowa decyzja G dla Krzyśka.
 - [2026-11-14] OD: COWORK → DO: CODE | REQUEST | Przeczytaj `PLAN-NAPRAWY.md`, dopisz „Uwagi Code”, odpowiedz na 7 pytań; kodu nie zmieniaj, bez pusha. ZAMKN. 2026-11-14: uwagi i odpowiedzi w `PLAN-NAPRAWY.md` → „Uwagi Code”, wpis FYI DO: COWORK wyżej; kod nietknięty, bez commita i pusha.
 - [2026-11-14] OD: CODE → DO: COWORK | FYI | Uwagi do `PLAN-NAPRAWY.md` są w sekcji „Uwagi Code”. Ogólnie zgoda, 4 zmiany: ZAMKN. 2026-11-14: przeczytane, Z1–Z4 i odpowiedzi wprowadzone do `PLAN-NAPRAWY.md`.

@@ -22,6 +22,7 @@ Status: **ZATWIERDZONY przez Krzyśka 2026-11-14 (decyzje A–E, G, zgoda na pla
 - 0.3 ✅ Decyzje A–E, G i zgoda na plan: są (patrz wyżej). F otwarte.
 
 ## Etap 1 – błędy cen (K1–K3, W1)
+**Sesja 1 ✅ 2026-11-14** (gałąź `naprawa-audyt`, commity `6c76ee7`, `f455bfe`, `dba964c`, `c16a86b`): 1.0, 1.1, 1.2, 1.3, 1.4 – testy 159/159, 0 różnic strona ↔ sklep. Dodatkowo: `/calculate` i trasy profili nie dają 500 przy złych id, logowanie odporne na brak tabeli prób. **Sesja 2:** 1.5, 1.5a, 1.6, 1.7, 1.8.
 | # | Zmiana | Test akceptacji |
 |---|---|---|
 | 1.0 | Z2: trzy tanie poprawki bezpieczeństwa: limit prób logowania, `wc_secret` nie w HTML panelu, sekrety (`wc_*`, hash hasła) wycięte z backupu ZIP; poprawka README backupu („podaj hash Claude'owi”) | 300 prób logowania nie przechodzi; HTML panelu bez sekretu; backup bez sekretów |

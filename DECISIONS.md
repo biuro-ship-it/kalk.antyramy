@@ -2,6 +2,18 @@
 
 <!-- Nowe wpisy dodawaj NA GÓRZE. Wpisy #001–#006 odtworzone 2026-10-27 z historii gita (daty przybliżone). -->
 
+## #013 – 2026-11-14 – Zasady walidacji i limitu logowań (Etap 1, sesja 1)
+- **Status:** obowiązuje
+- **Decyzja:**
+  - Zapisy admina przechodzą walidację (`api/validation.py`): liczby skończone, ceny ≥ 0, marże 0–95 %, marża listwy profilu 1–95 %, VAT 0–100, robocizna 0–10 000 zł; nieznane klucze ustawień odrzucane; przecinek dziesiętny zamieniany na kropkę; `wc_url` tylko `https://`; adresy zdjęć/sklepu tylko http(s) albo ścieżka, bez cudzysłowów i `<>`. Błąd = 422/404/409 z polskim opisem, nic się nie zapisuje.
+  - `calc.py` nie ufa danym z bazy: tekst/NaN/inf w ustawieniach → wartość domyślna, w wyjątku per format → brak wyjątku. Wzór się nie zmienia. Uwaga: ustawienie z przecinkiem (np. `28,50`) liczyło się dotąd jako 0, teraz jako liczba.
+  - Do WooCommerce idą tylko ceny skończone > 0; reszta jest pomijana i pokazywana w panelu.
+  - Antyrama „sama rama”: brak wyceny w `calc.py`, serwer podmienia ją na szkło, kafelek ukryty.
+  - Limit logowań: 5 nieudanych prób na adres i 30 łącznie w 15 min (SQLite, bo Passenger ma kilka procesów). Limit globalny pozwala zablokować logowanie admina na 15 min – akceptujemy (rzadkie logowanie, mała strona).
+  - Sekrety (`admin_password_hash`, `wc_key`, `wc_secret`) nie trafiają do HTML panelu ani do backupu; po przywróceniu z kopii trzeba ustawić hasło i wpisać klucze.
+- **Dlaczego:** Audyt 2026-11-14 (K2, K3, W1, W3, W4); decyzje #010.
+- **Konsekwencje:** Przed merge sprawdzić, czy dane produkcyjne przejdą walidację (`ro_check2.py`), bo panel odsyła wszystkie pola naraz.
+
 ## #012 – 2026-11-14 – Porządki po audycie (pole „Marża spinki/zaczepy”, `setup_admin.py`)
 - **Status:** obowiązuje
 - **Decyzja:** Usuwamy pole „Marża spinki/zaczepy” (nic już nie zmienia) i martwy `setup_admin.py` (Etap 4 planu).
