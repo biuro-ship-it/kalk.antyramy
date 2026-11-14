@@ -109,6 +109,15 @@ def init_db() -> None:
             except Exception:
                 pass
 
+        # Nieudane próby logowania (limit prób – api/auth.py)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                id  INTEGER PRIMARY KEY AUTOINCREMENT,
+                ip  TEXT NOT NULL,
+                ts  REAL NOT NULL
+            )
+        """)
+
         # Tabela powiązań profil ↔ produkty WooCommerce (wiele ID per profil)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS wc_links (

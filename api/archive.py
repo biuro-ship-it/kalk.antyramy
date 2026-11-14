@@ -7,12 +7,31 @@ Backup cennika — tworzy ZIP z:
 """
 import csv
 import io
+import sqlite3
 import zipfile
 from datetime import datetime
 from pathlib import Path
 from .database import get_conn
 
 IMAGES_DIR = Path(__file__).parent.parent / "static" / "images"
+
+# Sekrety NIE trafiają do backupu (audyt 2026-11-14): z hasha hasła da się wyliczyć
+# ciasteczko admina, a klucze WC dają zapis cen w sklepie. W dumpie wartości są puste.
+SECRET_KEYS = ("admin_password_hash", "wc_key", "wc_secret")
+
+
+def _sanitized_dump() -> str:
+    """Dump SQL z kopii bazy w pamięci, z wyczyszczonymi sekretami."""
+    mem = sqlite3.connect(":memory:")
+    try:
+        with get_conn() as conn:
+            conn.backup(mem)
+        marks = ",".join("?" * len(SECRET_KEYS))
+        mem.execute(f"UPDATE settings SET value='' WHERE key IN ({marks})", SECRET_KEYS)
+        mem.commit()
+        return "\n".join(mem.iterdump())
+    finally:
+        mem.close()
 
 
 def create_archive(note: str = "") -> bytes:
@@ -23,8 +42,7 @@ def create_archive(note: str = "") -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
 
-        with get_conn() as conn:
-            sql_dump = "\n".join(conn.iterdump())
+        sql_dump = _sanitized_dump()
 
         zf.writestr(f"{folder}/dump.sql",          sql_dump)
         zf.writestr(f"{folder}/profile.csv",       _profiles_csv())
@@ -49,7 +67,10 @@ def create_archive(note: str = "") -> bytes:
             f"  ustawienia.csv    — ceny i marże globalne\n"
             f"  wyjatki_marzy.csv — marże per format\n"
             f"  images/           — wgrane zdjęcia ({images_added} plików)\n\n"
-            f"Przywracanie: podaj ten plik Claude'owi — wgra dane na serwer.\n"
+            f"Bez sekretów: hasło admina i klucze WooCommerce NIE są w tym pliku.\n"
+            f"Po przywróceniu bazy z dump.sql ustaw hasło (manage.py set-password)\n"
+            f"i wpisz klucze WooCommerce w panelu admina.\n"
+            f"Przywracanie robi admin (SSH na serwer) – nie wysyłaj tego pliku nikomu.\n"
         )
 
         _save_history(note=note, timestamp=timestamp, sql_dump=sql_dump)
@@ -73,7 +94,9 @@ def _settings_csv() -> str:
     with get_conn() as conn:
         rows = conn.execute("SELECT key, value FROM settings ORDER BY key").fetchall()
     out = io.StringIO()
-    csv.writer(out).writerows([["key", "value"]] + list(rows))
+    csv.writer(out).writerows(
+        [["key", "value"]] + [tuple(r) for r in rows if r["key"] not in SECRET_KEYS]
+    )
     return out.getvalue()
 
 

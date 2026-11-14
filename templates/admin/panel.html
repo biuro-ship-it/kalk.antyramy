@@ -175,7 +175,8 @@ textarea{resize:vertical;min-height:80px;}
       </div>
       <div class="s-item">
         <div class="field-lbl">Consumer Secret (cs_...)</div>
-        <input type="password" data-key="wc_secret" value="{{ settings.get('wc_secret','') }}" class="s-input" placeholder="cs_...">
+        <input type="password" data-key="wc_secret" value="" class="s-input" autocomplete="new-password"
+          placeholder="{{ '•••••• zapisany – wpisz, aby zmienić' if wc_secret_set else 'cs_...' }}">
       </div>
       <div class="s-item">
         <div class="field-lbl">Nazwa atrybutu formatu w WC</div>

@@ -16,7 +16,10 @@ from fastapi.templating import Jinja2Templates
 
 from .database import init_db, get_conn
 from .calc import _num, calculate_all, front_spec, FRONT_TYPES, DEFAULT_FRONT
-from .auth import verify_password, verify_cookie, make_session_token, set_password
+from .auth import (
+    verify_password, verify_cookie, make_session_token, set_password,
+    login_blocked, register_failed_login, clear_failed_logins,
+)
 from .archive import create_archive, list_archives
 from .wc_sync import sync_profile
 
@@ -391,6 +394,8 @@ async def make_archive(request: Request, note: str = Form("")):
 
 # ── panel admina ──────────────────────────────────────────────────────────────
 
+HIDDEN_SETTINGS = ("admin_password_hash", "wc_secret")
+
 @app.get("/admin/login", response_class=HTMLResponse)
 async def admin_login(request: Request):
     return templates.TemplateResponse(request, "admin/login.html", {"error": ""})
@@ -398,10 +403,17 @@ async def admin_login(request: Request):
 
 @app.post("/admin/login")
 async def admin_login_post(request: Request, password: str = Form(...)):
+    ip = request.client.host if request.client else "unknown"
+    if login_blocked(ip):
+        return templates.TemplateResponse(request, "admin/login.html", {
+            "error": "Za dużo nieudanych prób. Spróbuj ponownie za 15 minut."
+        }, status_code=429)
     if not verify_password(password):
+        register_failed_login(ip)
         return templates.TemplateResponse(request, "admin/login.html", {
             "error": "Nieprawidłowe hasło"
         })
+    clear_failed_logins(ip)
     token = make_session_token(password)
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie("kalk_admin", token, httponly=True, max_age=604800, samesite="Lax")  # 7 dni
@@ -419,8 +431,15 @@ async def admin_logout():
 async def admin_panel(request: Request):
     if not _is_admin(request):
         return RedirectResponse("/admin/login", status_code=303)
+    s = _settings()
+    # sekrety nie trafiają do HTML panelu (źródło strony, cache przeglądarki);
+    # pole wc_secret jest tylko do zapisu — puste = zostaje zapisany klucz
+    wc_secret_set = bool(s.get("wc_secret"))
+    for key in HIDDEN_SETTINGS:
+        s.pop(key, None)
     return templates.TemplateResponse(request, "admin/panel.html", {
         "profiles": _profiles(),
-        "settings": _settings(),
+        "settings": s,
+        "wc_secret_set": wc_secret_set,
         "archives": list_archives(),
     })
