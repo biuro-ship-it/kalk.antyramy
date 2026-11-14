@@ -145,7 +145,7 @@ textarea{resize:vertical;min-height:80px;}
       {% for key, lbl in marze_ant.items() %}
       <div class="s-item">
         <div class="field-lbl">{{ lbl }} (%)</div>
-        <input type="number" step="0.1" min="0" max="99" data-key="{{ key }}" value="{{ settings.get(key,'50') }}" class="s-input">
+        <input type="number" step="0.1" min="0" max="95" data-key="{{ key }}" value="{{ settings.get(key,'50') }}" class="s-input">
       </div>
       {% endfor %}
     </div>
@@ -415,15 +415,23 @@ async function syncWC(profileId, btn){
   try {
     const res = await fetch(`/api/profiles/${profileId}/sync-wc`, {method:'POST'});
     const d = await res.json();
+    // pominięte formaty (brak w sklepie/mapie) i niewysłane ceny pokazujemy zawsze —
+    // wcześniej panel pokazywał samo „✅”, a sklep zostawał przy starych cenach
+    const notes = [];
+    (d.results||[]).forEach(r=>{
+      const p = `Produkt ${r.wc_id}: `;
+      if(r.skipped && r.skipped.length) notes.push(p + 'pominięte formaty (brak w mapowaniu): ' + r.skipped.join(', '));
+      if(r.invalid && r.invalid.length) notes.push(p + 'NIE wysłano (zła cena): ' + r.invalid.join('; '));
+      if(r.warning) notes.push(p + r.warning);
+    });
     if(d.ok){
       const total = d.results.reduce((s,r)=>s+(r.updated||0),0);
-      btn.textContent = `✅ ${total} war.`;
-      const warns = (d.results||[]).map(r=>r.warning).filter(Boolean);
-      if(warns.length) alert('Sync zakończony, ale:\n' + warns.join('\n'));
+      btn.textContent = notes.length ? `⚠️ ${total} war.` : `✅ ${total} war.`;
+      if(notes.length) alert('Sync zakończony, ale:\n' + notes.join('\n'));
     } else {
-      const err = d.error || (d.results||[]).map(r=>r.error).filter(Boolean).join('; ');
+      const errs = [d.error, ...(d.results||[]).map(r=>r.error && `Produkt ${r.wc_id}: ${r.error}`)].filter(Boolean);
       btn.textContent = '❌ Błąd';
-      alert('Błąd sync WC:\n' + err);
+      alert('Błąd sync WC:\n' + errs.concat(notes).join('\n'));
     }
   } catch(e) {
     btn.textContent = '❌ Sieć';
@@ -437,10 +445,11 @@ async function saveSettings(){
   const data={};
   document.querySelectorAll('.s-input').forEach(i=>{data[i.dataset.key]=i.value;});
   const res=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const d=await res.json();
+  let d={ok:false,error:'HTTP '+res.status};
+  try{ d=await res.json(); }catch(e){}
   const msg=document.getElementById('sMsg');
-  msg.textContent=d.ok?'✅ Zapisano':'❌ Błąd';
-  setTimeout(()=>msg.textContent='',2500);
+  msg.textContent=d.ok?'✅ Zapisano':'❌ '+(d.error||'Błąd');
+  setTimeout(()=>msg.textContent='',d.ok?2500:10000);
 }
 </script>
 </body>

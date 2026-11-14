@@ -4,12 +4,16 @@ Obsługuje dwa typy produktów:
 - variable: aktualizuje warianty przez /variations/batch
 - simple:   aktualizuje cenę bezpośrednio przez PATCH /products/{id}
 """
+import math
+
 import httpx
 from .calc import calculate_price, FORMATS_CONFIG
 from .database import get_conn
 
 # Mapowanie atrybutu formatu z WooCommerce → klucz formatu w kalk
-# WC używa polskich przecinków w liczbach dziesiętnych (21x29,7), kalk ma klucz "21x30"
+# WC używa polskich przecinków w liczbach dziesiętnych (21x29,7), kalk ma klucz "21x29.7".
+# Sklep nie ma formatów 20x30 i 40x50+ (decyzja A, #010) — ich brak tu nie jest błędem;
+# warianty bez mapowania trafiają do „skipped” i panel je pokazuje.
 WC_FORMAT_MAP: dict[str, str] = {
     "10x15":    "10x15",
     "13x18":    "13x18",
@@ -55,6 +59,17 @@ def _map_material(mat_val: str | None) -> tuple[str, bool]:
     if key in WC_MATERIAL_MAP:
         return WC_MATERIAL_MAP[key], True
     return "szklo", False
+
+
+def _price_to_send(price_data: dict, price_key: str) -> tuple[str | None, str]:
+    """Cena do WooCommerce albo (None, powód). Wysyłamy tylko liczby skończone > 0
+    (audyt 2026-11-14, punkt 1.3) — nigdy 0, ujemnej, NaN ani inf."""
+    if not price_data:
+        return None, "brak wyceny"
+    value = price_data.get(price_key)
+    if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        return None, f"niepoprawna cena {value!r}"
+    return str(round(value, 2)), ""
 
 
 def _get_wc_links(profile_id: int) -> list[int]:
@@ -151,6 +166,7 @@ async def sync_profile(profile_id: int, profile: dict, settings: dict) -> dict:
 
                 updates = []
                 skipped = []
+                invalid = []
                 unknown_materials = []
                 for var in var_resp.json():
                     fmt_val, mat_val = _read_attrs(var.get("attributes", []), attr_fmt, attr_mat)
@@ -170,15 +186,21 @@ async def sync_profile(profile_id: int, profile: dict, settings: dict) -> dict:
                         labor_override=exc.get("labor"), margin_override=exc.get("margin"),
                         mode="wholesale",
                     )
-                    if price_data:
-                        updates.append({
-                            "id": var["id"],
-                            "regular_price": str(round(price_data[price_key], 2)),
-                        })
+                    new_price, why = _price_to_send(price_data, price_key)
+                    if new_price is None:
+                        invalid.append(f"{fmt_val} / {mat_val or 'szkło'}: {why}")
+                        continue
+                    updates.append({"id": var["id"], "regular_price": new_price})
 
                 if not updates:
+                    parts = []
+                    if skipped:
+                        parts.append(f"formaty bez mapowania: {', '.join(map(str, skipped))}")
+                    if invalid:
+                        parts.append(f"nie wysłano (zła cena): {'; '.join(invalid)}")
                     results.append({"wc_id": wc_id, "ok": False,
-                                     "error": f"Brak pasujących wariantów (pominięte: {skipped})"})
+                                     "error": "Brak wariantów do wysłania – " + (" | ".join(parts) or "brak wariantów"),
+                                     "skipped": skipped, "invalid": invalid})
                     continue
 
                 try:
@@ -188,7 +210,7 @@ async def sync_profile(profile_id: int, profile: dict, settings: dict) -> dict:
                     )
                     if batch.status_code == 200:
                         entry = {"wc_id": wc_id, "ok": True, "updated": len(updates),
-                                 "skipped": skipped, "type": "variable"}
+                                 "skipped": skipped, "invalid": invalid, "type": "variable"}
                         if unknown_materials:
                             entry["warning"] = (
                                 "Nieznany materiał (wycenione jak zwykłe szkło): "
@@ -218,11 +240,11 @@ async def sync_profile(profile_id: int, profile: dict, settings: dict) -> dict:
                     labor_override=exc.get("labor"), margin_override=exc.get("margin"),
                     mode="wholesale",
                 )
-                if not price_data:
-                    results.append({"wc_id": wc_id, "ok": False, "error": "Błąd kalkulacji"})
+                new_price, why = _price_to_send(price_data, price_key)
+                if new_price is None:
+                    results.append({"wc_id": wc_id, "ok": False,
+                                     "error": f"Nie wysłano ceny ({kalk_fmt}): {why}"})
                     continue
-
-                new_price = str(round(price_data[price_key], 2))
                 try:
                     patch = await client.put(
                         f"{wc_url}/wp-json/wc/v3/products/{wc_id}",
