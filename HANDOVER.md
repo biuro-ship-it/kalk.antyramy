@@ -2,10 +2,10 @@
 
 **Ostatnia aktualizacja:** 2026-11-14
 **Wersja produkcyjna:** v2 – https://kalk.antyramy.eu (s61, wdrażana przez GitHub Actions po pushu na `main`)
-**Gałąź robocza:** `naprawa-audyt` – Etap 1, sesja 1 zrobiona (niewypchnięta, niewdrożona).
-**Gałąź `logowanie-google`** (od `naprawa-audyt`): logowanie Google do panelu (#014) – gotowe, testy 185/185, niewdrożone.
-Przed wdrożeniem: domena `kalk.antyramy.eu` w Firebase `crm-antyramy` (Authentication → Ustawienia → Autoryzowane domeny)
-i plik `.env` na serwerze z `secret/env-serwer`. Bez `.env` po wdrożeniu nikt nie wejdzie do panelu (hasło awaryjne domyślnie wyłączone).
+**Wdrożone 2026-11-14 (commit `44ac2c0`, workflow 43620174920: test ✓, deploy ✓):** Etap 1 sesja 1 + logowanie Google.
+Sprawdzone na produkcji: strona 200, `/admin/login` z przyciskiem Google (`crm-antyramy`), bez formularza hasła, antyramy liczą się, „sama rama” → szkło.
+**Nadal nie używać „Zapisz zmiany” w wycenie (K1) i nie synchronizować z WooCommerce** – to sesja 2 (1.5, 1.8).
+Logowanie Google (#014): domena `kalk.antyramy.eu` w Firebase dodana, `.env` na serwerze z `secret/env-serwer` (zmiana = edycja `.env` na serwerze + restart Passengera).
 
 ## Stan obecny
 ### ✅ Działa
