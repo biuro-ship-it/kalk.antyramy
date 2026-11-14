@@ -46,7 +46,7 @@
 - Z schematu zostały do dodania: `deploy.ps1`, `wypchnij.ps1`, `hooks/` (z `D:\Repozytoria\szablon-startowy`, razem z migracją). Pliki `INBOX.md`, `README.md`, `.env.example` założone 2026-11-14.
 
 ## Następne kroki (kolejność = priorytet)
-0. **Przed merge sesji 1:** Krzysiek uruchamia odczyt produkcji `ro_check2.py` (tylko SELECT) – czy obecne dane przejdą nową walidację (np. `wc_url` z `https://`, adresy zdjęć). Potem wypchnięcie gałęzi `naprawa-audyt` (gałąź nie wdraża), zgoda Krzyśka → merge do `main` = deploy (CI najpierw uruchomi testy).
+0. **Przed merge sesji 1:** ✅ odczyt produkcji `ro_check2.py` (2026-11-14): 0 problemów blokujących – ustawienia, profile i wyjątki przejdą walidację, `wc_url` z `https://`. W bazie jest martwy klucz `frame_margin_mm` (kod go nie używa, panel nie wysyła – bez wpływu). Dalej: wypchnięcie gałęzi `naprawa-audyt` (gałąź nie wdraża), zgoda Krzyśka → merge do `main` = deploy (CI najpierw uruchomi testy).
 1. Decyzja F: repo publiczne → ustawić prywatne, nowe hasło admina po Etapie 2.2.
 2. Etap 1, sesja 2 (`PLAN-NAPRAWY.md`): 1.5 K1 „Zapisz zmiany”, 1.5a czyszczenie wyjątków wg #011 (z kopią bazy), 1.6 mapowanie materiałów („Sama rama”/nieznany = pominięty), 1.7 wyścig `wc_links` + blokada profili `ANTYRAMA_*`, 1.8 podgląd sync.
 3. Po Etapie 1: pierwszy sync dopiero po podglądzie (1.8); antyramy – sync wymaga sekcji w panelu (profile `ANTYRAMA_*` są `active=0`).
