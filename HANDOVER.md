@@ -28,8 +28,8 @@
   (statyczne, ceny = zrzut z kalkulatora, przełącznik „Plastik | Drewno”), strona WP „Zamówienia” `/zamow/` (ID 8184) z dwoma przyciskami,
   pozycja w `menu-desktop` i `menu-mobile` przed „Kontakt”; `/zamowienia/` przekierowuje na `/zamow/`. Wgrywanie: `zamowienia/WDROZENIE.md`
   (SSH `Pluszek@s61`, klucz `~/.ssh/id_rsa_pluszek`, katalog `~/domains/b2b.antyramy.eu/public_html/`, wp-cli jest).
-  Do uzupełnienia (Krzysiek): kody producenta (plastik wiersze 15–18, całe drewno), `915 MKD` (plik był `mkdz`),
-  plastik wiersze 17–18 mają ceny aura, a zdjęcia/opisy Luna.
+  Kody producenta uzupełnione 2026-12-07 (plastik 15–18: AU BRZ, G001, AU BR, AU SR; w drewnie kodem jest nazwa, np. `7214 A`, `915 MKD`);
+  wiersze 17–18 plastiku to Aura (ceny Aura poprawne – Krzysiek).
 - Plan naprawy po audycie (`PLAN-NAPRAWY.md`, `AUDYT-2026-11-14.md`): Etap 1 sesja 1 ✅, logowanie Google ✅ (zamiast 2.1–2.2).
   Następna: Etap 1 sesja 2.
 - Marże antyram na produkcji: szkło 55, szkło AR 55, pleksa 50, pleksa AR 55 (pleksa – do potwierdzenia, czy to nie domyślna).
