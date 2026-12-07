@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramki drewniane - formularz zamówienia</title>
+<style>
+:root{color-scheme:light;--bg:#f6f4ef;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e5e1d8;--acc:#9a5b2e;--acc2:#7a4520;--accbg:#f6e9dc;--ok:#2f7d4f;--hi:#fff6e8}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161412;--card:#1f1c19;--ink:#efeae2;--mute:#9a948a;--line:#34302b;--acc:#d9955c;--acc2:#e8aa75;--accbg:#2c2218;--ok:#6cc08d;--hi:#2a2118}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+</style>
+<script>
+(function(){var t=null;try{t=localStorage.getItem("ts-theme")}catch(e){}
+if(t!=="dark"&&t!=="light"){try{t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}catch(e){t="light"}}
+document.documentElement.dataset.theme=t})();
+</script>
+</head>
+<body>
+<style>
+.switch{display:inline-flex;gap:4px;padding:4px;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:999px}
+.switch a{padding:8px 22px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+.switch a:hover{background:var(--accbg)}
+.switch a[aria-current="page"]{background:var(--acc);color:#fff}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+header h1{margin:0 0 4px;font-size:26px;letter-spacing:-.01em}
+.themebtn{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.themebtn:hover{border-color:var(--acc)}
+header p{margin:0;color:var(--mute)}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13.5px}
+.step b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;margin-right:6px}
+.who{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.who label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1;min-width:220px}
+.who input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.who input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+</style>
+<div class="wrap">
+<nav class="switch" aria-label="Rodzaj ramek"><a href="../plastik/">Plastik</a><a href="../drewno/" aria-current="page">Drewno</a></nav>
+<header><div>
+  <h1>Ramki drewniane - formularz zamówienia</h1>
+  <p>Wpisz ilości w kratkach, a potem skopiuj zamówienie i wklej je do maila.</p>
+</div><button type="button" class="themebtn" id="themeBtn"></button></header>
+<div class="steps">
+  <span class="step"><b>1</b>Wpisz ilości w kratkach</span>
+  <span class="step"><b>2</b>Dodaj uwagi</span>
+  <span class="step"><b>3</b>Kliknij „Kopiuj zamówienie” i wklej do maila</span>
+</div>
+<div class="who">
+  <label>Firma / imię i nazwisko<input id="firma" type="text" placeholder="np. Foto Studio Kowalski"></label>
+  <label>Telefon lub e-mail do kontaktu<input id="kontakt" type="text" placeholder="np. 600 000 000"></label>
+</div>
+
+<style>
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto;max-height:70vh;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:980px}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);background:var(--card)}
+thead th{position:sticky;top:0;z-index:3;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:2px solid var(--line)}
+th.lp,td.lp{position:sticky;left:0;z-index:2;width:46px;min-width:46px;max-width:46px;padding:8px 2px;color:var(--mute);font-weight:700;font-size:13px}
+thead th.lp{z-index:4}
+tfoot td.lp{z-index:4}
+th.first,td.first{position:sticky;left:46px;z-index:2;text-align:left;min-width:220px;border-right:1px solid var(--line)}
+thead th.first{z-index:4}
+.fr{display:flex;align-items:center;gap:12px;padding:2px 6px}
+.thumb{width:64px;height:64px;border-radius:10px;border:1px solid var(--line);padding:0;cursor:zoom-in;background:var(--accbg);flex:none;overflow:hidden;transition:transform .15s}
+.thumb:hover{transform:scale(1.06)}
+.thumb svg{display:block;width:100%;height:100%}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:left top;background:#fff}
+.code{font-weight:700;font-size:15px}
+.prof{color:var(--mute);font-size:12.5px}
+.mc{font-size:12px;font-weight:600;color:var(--acc2);letter-spacing:.02em}
+td.q{padding:6px 4px}
+td.q input{width:58px;padding:9px 4px;text-align:center;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);-moz-appearance:textfield}
+td.q input::-webkit-outer-spin-button,td.q input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+td.q input:focus{outline:2px solid var(--acc);background:var(--card)}
+td.q .up{display:block;margin-top:3px;font-size:11px;color:var(--mute)}
+td.q input.on{background:var(--accbg);border-color:var(--acc);font-weight:700;color:var(--acc2)}
+td.sum,th.sum{font-weight:700;white-space:nowrap;min-width:90px}
+td.sum small{display:block;font-weight:400;color:var(--mute)}
+tfoot td{position:sticky;bottom:0;z-index:2;font-weight:700;background:var(--hi);border-top:2px solid var(--line);border-bottom:0}
+tfoot td.first{z-index:4}
+</style>
+<div class="tablewrap">
+<table id="tab" aria-label="Tabela zamówienia">
+  <thead id="thead"></thead>
+  <tbody id="tbody"></tbody>
+  <tfoot id="tfoot"></tfoot>
+</table>
+</div>
+<p class="prof" style="margin:8px 4px 0">Kliknij zdjęcie ramki, aby je powiększyć. Rzędy to modele ramek, a kolumny to formaty w cm. Pod kratką widzisz cenę brutto za 1 sztukę.</p>
+
+<style>
+.bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin-top:22px}
+@media (max-width:860px){.bottom{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{margin:0 0 10px;font-size:16px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{background:var(--accbg);border-radius:12px;padding:14px}
+.kpi span{display:block;color:var(--mute);font-size:12.5px}
+.kpi b{font-size:28px;color:var(--acc2);letter-spacing:-.02em}
+.note{color:var(--mute);font-size:12.5px;margin:10px 0 0}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.main{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px 22px;font:inherit;font-weight:700;cursor:pointer}
+button.main:hover{background:var(--acc2)}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px 18px;font:inherit;cursor:pointer}
+button.sec:hover{border-color:var(--acc)}
+#msg{margin-top:10px;font-weight:600;color:var(--ok);min-height:1.4em}
+#out{font:13px/1.5 ui-monospace,Consolas,monospace;min-height:220px}
+</style>
+<div class="bottom">
+  <div class="card">
+    <h2>Podsumowanie</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Liczba ramek</span><b id="kSzt">0</b></div>
+      <div class="kpi"><span>Cena orientacyjna (brutto)</span><b id="kCena">0 zł</b></div>
+    </div>
+    <p class="note">Ceny brutto za sztukę (ramka ze szkłem, bez passe-partout) są podane pod każdą kratką. Cena końcowa może się zmienić po potwierdzeniu zamówienia (koszt wysyłki).</p>
+    <h2 style="margin-top:18px">Uwagi do zamówienia</h2>
+    <textarea id="uwagi" rows="4" placeholder="Np. termin, sposób wysyłki, prośba o inne szkło…"></textarea>
+  </div>
+  <div class="card">
+    <h2>Treść maila do wklejenia</h2>
+    <textarea id="out" readonly rows="12"></textarea>
+    <div class="btns">
+      <button class="main" id="copy">Kopiuj zamówienie</button>
+      <button class="sec" id="mail">Otwórz klienta poczty</button>
+      <button class="sec" id="reset">Wyczyść formularz</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </div>
+</div>
+</div>
+
+<style>
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;z-index:50;padding:20px}
+#lb.open{display:grid}
+#lb .box{background:var(--card);border-radius:18px;padding:16px;max-width:min(560px,92vw);width:100%;text-align:center}
+#lb .big{width:100%;border-radius:12px;overflow:hidden;background:var(--accbg)}
+#lb .big svg{width:100%;aspect-ratio:1;display:block}
+#lb .big img{width:100%;height:auto;display:block;background:#fff}
+#lb .box{max-width:min(860px,94vw)}
+#lb h3{margin:12px 0 2px}
+#lb p{margin:0;color:var(--mute);font-size:13px}
+</style>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Podgląd ramki"><div class="box"><div class="big" id="lbImg"></div><h3 id="lbT"></h3><p id="lbP">Kliknij gdziekolwiek lub Esc, aby zamknąć</p></div></div>
+
+<script>
+/* ===== DANE =====
+   FRAMES: kod, opis profilu, zdjęcie (img) i ceny prices[] w kolejności FORMATS. */
+var FORMATS=[["10x15",10,15],["13x18",13,18],["15x21",15,21],["18x24",18,24],["20x30",20,30],["21x29,7",21,29.7],["24x30",24,30],["25x38",25,38],["29,7x42",29.7,42],["30x40",30,40]];
+var FRAMES=[
+ {code:"7214 A",mcode:"",prof:"drewno, czarna",color:"#1f2326",img:"frames/7214a.jpg",
+  prices:[16.19,19.82,22.95,26.89,32.24,32.79,35.25,41.64,48.51,47.27]} /* profil 7214 (drewno) z kalkulatora, szkło, stan 2026-12-07 */,
+ {code:"7214 BI",mcode:"",prof:"drewno, biała",color:"#f1f1ee",img:"frames/7214bi.jpg",
+  prices:[16.19,19.82,22.95,26.89,32.24,32.79,35.25,41.64,48.51,47.27]} /* ten sam profil 7214 */,
+ {code:"7214 SD",mcode:"",prof:"drewno, czyste srebro",color:"#c4c7ca",img:"frames/7214sd.jpg",
+  prices:[16.19,19.82,22.95,26.89,32.24,32.79,35.25,41.64,48.51,47.27]} /* ten sam profil 7214 */,
+ {code:"7214 SDR",mcode:"",prof:"drewno, szczotkowane srebro",color:"#8a7468",img:"frames/7214sdr.jpg",
+  prices:[16.19,19.82,22.95,26.89,32.24,32.79,35.25,41.64,48.51,47.27]} /* ten sam profil 7214 */,
+ {code:"7214 ZJC",mcode:"",prof:"drewno, złoto",color:"#c9a227",img:"frames/7214zjc.jpg",
+  prices:[16.19,19.82,22.95,26.89,32.24,32.79,35.25,41.64,48.51,47.27]} /* ten sam profil 7214 */,
+ {code:"060 A",mcode:"",prof:"drewno, 15 mm, czarna ze złotym kantem",color:"#1c1c1c",img:"frames/060a.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* profil 060 (drewno) z kalkulatora, szkło, stan 2026-12-07 */,
+ {code:"060 B",mcode:"",prof:"drewno, 15 mm, złoty",color:"#c9a24a",img:"frames/060b.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* ten sam profil 060 */,
+ {code:"060 DB",mcode:"",prof:"drewno, 15 mm, ciemny brąz ze złotym kantem",color:"#5a3220",img:"frames/060db.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* ten sam profil 060 */,
+ {code:"060 GR",mcode:"",prof:"drewno, 15 mm, kolor grusza, ze złotym kantem",color:"#c9873a",img:"frames/060gr.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* ten sam profil 060 */,
+ {code:"060 SC",mcode:"",prof:"drewno, 15 mm, kremowa ze złotym kantem",color:"#e6dcc4",img:"frames/060sc.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* ten sam profil 060 */,
+ {code:"060 SCK",mcode:"",prof:"drewno, 15 mm, srebro ze złotym kantem",color:"#c4c4c0",img:"frames/060sck.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* ten sam profil 060 */,
+ {code:"060 ZP",mcode:"",prof:"drewno, 15 mm, złoty postarzany",color:"#b8922e",img:"frames/060zp.jpg",
+  prices:[14.72,18.02,20.87,24.44,29.31,32.79,32.04,37.86,48.51,42.97]} /* ten sam profil 060 */,
+ {code:"915 BKZ",mcode:"",prof:"drewno, 15 mm, złoty z przetarciami",color:"#c9a23c",img:"frames/915bkz.jpg",
+  prices:[13.84,17.02,19.77,23.25,28.00,28.50,30.71,36.42,42.63,41.52]} /* profil 915 (drewno) z kalkulatora, szkło, stan 2026-12-07 */,
+ {code:"915 SC",mcode:"",prof:"drewno, 15 mm, złoto-srebrna",color:"#d6c28a",img:"frames/915sc.jpg",
+  prices:[13.84,17.02,19.77,23.25,28.00,28.50,30.71,36.42,42.63,41.52]} /* ten sam profil 915 */,
+ {code:"915 SP",mcode:"",prof:"drewno, 15 mm, srebro",color:"#b4b6b8",img:"frames/915sp.jpg",
+  prices:[13.84,17.02,19.77,23.25,28.00,28.50,30.71,36.42,42.63,41.52]} /* ten sam profil 915 */,
+ {code:"915 TJ",mcode:"",prof:"drewno, 15 mm, brąz ze złotym kantem",color:"#7a4328",img:"frames/915tj.jpg",
+  prices:[13.84,17.02,19.77,23.25,28.00,28.50,30.71,36.42,42.63,41.52]} /* ten sam profil 915 */,
+ {code:"915 ZD",mcode:"",prof:"drewno, 15 mm, złoto z brązem",color:"#b98a3e",img:"frames/915zd.jpg",
+  prices:[13.84,17.02,19.77,23.25,28.00,28.50,30.71,36.42,42.63,41.52]} /* ten sam profil 915 */,
+ {code:"915 MKD",mcode:"",prof:"drewno, 15 mm, ciemny brąz ze złotym kantem",color:"#4a2418",img:"frames/915mkd.jpg",
+  prices:[13.84,17.02,19.77,23.25,28.00,28.50,30.71,36.42,42.63,41.52]} /* ten sam profil 915 */
+];
+/* Ceny brutto za 1 szt.: szkło, bez passe-partout, odczytane z kalk.antyramy.eu (stan: 2026-12-06) */
+function price(f,fr){return fr.prices[FORMATS.indexOf(f)]}
+/* ===== KONIEC DANYCH ===== */
+
+var q={};var $=function(i){return document.getElementById(i)};
+function svg(fr){var c=fr.color,light=/^#e|^#f|^#d/.test(c);var edge=light?"#b9b6ab":"rgba(0,0,0,.28)";
+ return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ramka '+fr.code+'"><rect width="120" height="120" fill="#e9e4da"/>'+
+ '<rect x="14" y="14" width="92" height="92" fill="'+c+'" stroke="'+edge+'" stroke-width="1"/>'+
+ '<rect x="26" y="26" width="68" height="68" fill="#fbfaf7" stroke="'+edge+'" stroke-width="1"/>'+
+ '<rect x="33" y="33" width="54" height="54" fill="#8fb3c4"/><path d="M33 87 L55 60 L68 74 L76 65 L87 80 V87Z" fill="#4f7d5b"/><circle cx="73" cy="47" r="6" fill="#f2d27a"/>'+
+ '<path d="M14 14L26 26M106 14L94 26M14 106L26 94M106 106L94 94" stroke="'+edge+'" stroke-width="1"/></svg>'}
+function pic(fr){return fr.img?'<img src="'+fr.img+'" alt="Ramka '+fr.code+'"'+(fr.pos?' style="object-position:'+fr.pos+'"':'')+'>':svg(fr)}
+function key(i,j){return i+"_"+j}
+function fmt(n){return n.toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł"}
+function build(){
+ var h='<tr><th class="lp">Lp.</th><th class="first">Ramka (kliknij zdjęcie)</th>';
+ FORMATS.forEach(function(f){h+='<th>'+f[0].replace("x","×")+'</th>'});
+ h+='<th class="sum">Razem</th></tr>';$("thead").innerHTML=h;
+ var b="";
+ FRAMES.forEach(function(fr,i){
+  b+='<tr><td class="lp">'+(i+1)+'</td><td class="first"><div class="fr"><button class="thumb" data-i="'+i+'" aria-label="Powiększ ramkę '+fr.code+'">'+pic(fr)+'</button><div><div class="code">'+fr.code+'</div><div class="mc">'+(fr.mcode||"")+'</div><div class="prof">'+fr.prof+'</div></div></div></td>';
+  FORMATS.forEach(function(f,j){b+='<td class="q"><input type="number" min="0" max="999" step="1" inputmode="numeric" data-i="'+i+'" data-j="'+j+'" aria-label="'+fr.code+' format '+f[0]+'" title="'+fr.code+' · '+f[0]+' cm"><small class="up">'+price(f,fr).toFixed(2).replace(".",",")+'</small></td>'});
+  b+='<td class="sum" id="rs'+i+'">0</td></tr>'});
+ $("tbody").innerHTML=b;
+ var t='<tr><td class="lp"></td><td class="first">Razem sztuk</td>';
+ FORMATS.forEach(function(f,j){t+='<td id="cs'+j+'">0</td>'});
+ t+='<td class="sum" id="cs">0</td></tr>';$("tfoot").innerHTML=t}
+function calc(){
+ var sz=0,cena=0,rows=[];
+ FRAMES.forEach(function(fr,i){var rs=0,rc=0,parts=[];
+  FORMATS.forEach(function(f,j){var n=q[key(i,j)]||0;if(n>0){rs+=n;rc+=n*price(f,fr);parts.push(f[0]+" × "+n+" szt.")}});
+  $("rs"+i).innerHTML=rs?rs+" szt.<small>"+fmt(rc)+"</small>":"0";
+  sz+=rs;cena+=rc;if(rs)rows.push({fr:fr,parts:parts,rs:rs})});
+ FORMATS.forEach(function(f,j){var s=0;FRAMES.forEach(function(fr,i){s+=q[key(i,j)]||0});$("cs"+j).textContent=s});
+ $("cs").textContent=sz;$("kSzt").textContent=sz;$("kCena").textContent=fmt(cena);
+ var d=new Date().toLocaleDateString("pl-PL");
+ var o="ZAMÓWIENIE RAMEK DREWNIANYCH\nData: "+d+"\n";
+ if($("firma").value.trim())o+="Firma: "+$("firma").value.trim()+"\n";
+ if($("kontakt").value.trim())o+="Kontakt: "+$("kontakt").value.trim()+"\n";
+ o+="\n";
+ if(!rows.length)o+="(brak pozycji – wpisz ilości w tabeli)\n";
+ rows.forEach(function(r){o+=r.fr.code+(r.fr.mcode?" - "+r.fr.mcode:"")+" ("+r.fr.prof+"):\n";r.parts.forEach(function(p){o+="  - "+p+"\n"});o+="  razem: "+r.rs+" szt.\n"});
+ o+="\nŁĄCZNIE: "+sz+" szt.\nCena orientacyjna brutto: "+fmt(cena)+"\n";
+ if($("uwagi").value.trim())o+="\nUwagi: "+$("uwagi").value.trim()+"\n";
+ $("out").value=o}
+document.addEventListener("input",function(e){var t=e.target;
+ if(t.dataset&&t.dataset.i!==undefined&&t.tagName==="INPUT"){var v=Math.max(0,Math.min(999,parseInt(t.value,10)||0));q[key(t.dataset.i,t.dataset.j)]=v;t.classList.toggle("on",v>0)}
+ calc()});
+document.addEventListener("click",function(e){var b=e.target.closest(".thumb");
+ if(b){var fr=FRAMES[b.dataset.i];$("lbImg").innerHTML=pic(fr);$("lbT").textContent=fr.code;$("lbP").textContent=fr.prof+" · kliknij, aby zamknąć";$("lb").classList.add("open");return}
+ if(e.target.closest("#lb"))$("lb").classList.remove("open")});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")$("lb").classList.remove("open")});
+$("copy").onclick=function(){var txt=$("out").value,m=$("msg");
+ function ok(){m.style.color="";m.textContent="Skopiowano. Wklej treść do maila (Ctrl+V)."}
+ function fail(){$("out").focus();$("out").select();m.style.color="#b45309";m.textContent="Zaznaczyłem treść. Naciśnij Ctrl+C, a potem wklej do maila."}
+ try{navigator.clipboard.writeText(txt).then(ok,fail)}catch(err){fail()}};
+var MAIL_TO="biuro@antyramy.eu";
+$("mail").onclick=function(){var txt=$("out").value,m=$("msg");
+ var subj="Zamówienie ramek drewnianych"+($("firma").value.trim()?" - "+$("firma").value.trim():"");
+ var body=txt,long=false;
+ if(encodeURIComponent(body).length>1800){body="(Wklej tutaj zamówienie: Ctrl+V)";long=true}
+ try{navigator.clipboard.writeText(txt)}catch(err){}
+ var a=document.createElement("a");a.href="mailto:"+MAIL_TO+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body);
+ document.body.appendChild(a);a.click();document.body.removeChild(a);
+ m.style.color="";m.textContent=long?"Otwieram pocztę. Zamówienie jest skopiowane, wklej je do maila (Ctrl+V).":"Otwieram pocztę. Treść zamówienia jest też skopiowana, gdyby się nie wstawiła (Ctrl+V)."};
+$("reset").onclick=function(){q={};document.querySelectorAll("td.q input").forEach(function(i){i.value="";i.classList.remove("on")});$("uwagi").value="";$("msg").textContent="";calc()};
+var tb=$("themeBtn");
+function paintTheme(){var d=document.documentElement.dataset.theme==="dark";tb.textContent=d?"\u2600 Jasny motyw":"\u263E Ciemny motyw";tb.setAttribute("aria-label",d?"Przełącz na jasny motyw":"Przełącz na ciemny motyw")}
+tb.onclick=function(){var n=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("ts-theme",n)}catch(e){}paintTheme()};
+paintTheme();
+build();calc();
+</script>
+</body>
+</html>

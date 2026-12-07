@@ -21,3 +21,6 @@ data/
 .DS_Store
 Thumbs.db
 .vscode/settings.json
+
+# paczki do ręcznego wgrania (formularze zamówień)
+zamowienia/*.zip

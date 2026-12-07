@@ -2,6 +2,19 @@
 
 <!-- Nowe wpisy dodawaj NA GÓRZE. Wpisy #001–#006 odtworzone 2026-10-27 z historii gita (daty przybliżone). -->
 
+## #016 – 2026-12-07 – Formularze zamówień na b2b: statyczny zrzut cen (na teraz)
+- **Status:** obowiązuje (rozwiązanie tymczasowe)
+- **Decyzja:**
+  - Formularze zamówień ramek (plastik, drewno) to statyczne strony HTML w `zamowienia/` (źródło w tym repo), wgrywane ręcznie
+    na b2b.antyramy.eu pod `/zamowienia/plastik/` i `/zamowienia/drewno/`, poza WordPressem. Ceny publiczne, bez logowania.
+  - Ceny brutto (szkło, bez passe-partout) to zrzut z kalkulatora wpisany w `FRAMES` (plastik 2026-12-06, drewno 2026-12-07).
+  - Strona WP „Zamówienia” ma slug `zamow` (adres `/zamowienia/` zajmuje folder z formularzami → przekierowanie na `/zamow/`).
+  - Docelowo: strona `/zamowienie` w kalkulatorze, która czyta ceny na żywo z `api/calc.py` – wtedy statyczne formularze znikają.
+- **Dlaczego:** Szybkie uruchomienie bez zmian w `api/`, bazie i wycenie (plan naprawy po audycie w toku).
+- **Konsekwencje:** Niezmiennik „cena w formularzu = cena z kalkulatora” jest pilnowany RĘCZNIE: każda zmiana marż/cen
+  w kalkulatorze wymaga przepisania `FRAMES` w obu formularzach i ponownego wgrania (`zamowienia/WDROZENIE.md`).
+  Ceny w formularzu są „orientacyjne”, końcową potwierdza biuro.
+
 ## #015 – 2026-11-14 – Logo w aplikacji; kółka wyboru kategorii zostają
 - **Status:** obowiązuje
 - **Decyzja:**
