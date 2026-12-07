@@ -1,4 +1,7 @@
-# Formularze zamówień na b2b.antyramy.eu – wdrożenie (ręczne, robi Krzysiek)
+# Formularze zamówień na b2b.antyramy.eu – wdrożenie
+
+**Stan:** wdrożone 2026-12-07 (pliki, strona WP `/zamow/` ID 8184, menu desktop i mobile przed „Kontakt”).
+Ponowne wgranie (np. po zmianie cen) = krok 1; kroki 2–3 robi się tylko raz.
 
 Paczka: `zamowienia\paczka-b2b-zamowienia.zip` (folder `zamowienia/` z `index.html`, `plastik/`, `drewno/`).
 Docelowo:
@@ -6,8 +9,7 @@ Docelowo:
 - https://b2b.antyramy.eu/zamowienia/drewno/
 - https://b2b.antyramy.eu/zamow/ – strona WordPress „Zamówienia” z dwoma przyciskami
 
-b2b.antyramy.eu ma ten sam adres IP co kalk.antyramy.eu (128.204.223.17 = s61.mydevil.net). Konto mydevil i katalog
-WordPressa nie są zapisane w dokumentacji – sprawdź w panelu DevilWEB (WWW → b2b.antyramy.eu). Zwykle: `~/domains/b2b.antyramy.eu/public_html/`.
+Hosting: s61.mydevil.net, konto `Pluszek` (klucz `~/.ssh/id_rsa_pluszek`), katalog WordPressa `~/domains/b2b.antyramy.eu/public_html/`, wp-cli dostępne.
 
 ## 1. Wgranie plików
 Folder `zamowienia/` ma się znaleźć OBOK `wp-config.php` (w katalogu głównym WordPressa).
@@ -17,10 +19,9 @@ przeciągnij folder `zamowienia` (rozpakowany z paczki).
 
 **albo SSH (z folderu aplikacji w PowerShell):**
 ```
-scp zamowienia\paczka-b2b-zamowienia.zip KONTO@s61.mydevil.net:~/
-ssh KONTO@s61.mydevil.net "cd ~/domains/b2b.antyramy.eu/public_html && unzip -o ~/paczka-b2b-zamowienia.zip && rm ~/paczka-b2b-zamowienia.zip"
+scp -i ~/.ssh/id_rsa_pluszek zamowienia\paczka-b2b-zamowienia.zip Pluszek@s61.mydevil.net:~/
+ssh -i ~/.ssh/id_rsa_pluszek Pluszek@s61.mydevil.net "cd ~/domains/b2b.antyramy.eu/public_html && unzip -o ~/paczka-b2b-zamowienia.zip && rm ~/paczka-b2b-zamowienia.zip"
 ```
-(`KONTO` = login mydevil, pod którym jest b2b.)
 
 Permalinki WordPressa się nie psują: reguły WP w `.htaccess` przepuszczają istniejące pliki i foldery.
 

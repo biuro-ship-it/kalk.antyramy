@@ -24,11 +24,12 @@
 - **Synchronizacji z WooCommerce** – dopiero po podglądzie sync (1.8) i czyszczeniu wyjątków (1.5a).
 
 ### 🔧 W trakcie
-- **Formularze zamówień na b2b (2026-12-07, #016):** `zamowienia/plastik/` i `zamowienia/drewno/` (statyczne, ceny = zrzut z kalkulatora),
-  przełącznik „Plastik | Drewno”, przetestowane lokalnie w Chrome (sumy, powiększanie zdjęć, kopiowanie, mailto).
-  **Czeka na Krzyśka:** wgranie `zamowienia/paczka-b2b-zamowienia.zip` na b2b + strona WP „Zamówienia” (slug `zamow`) + menu –
-  instrukcja w `zamowienia/WDROZENIE.md`. Do uzupełnienia: kody producenta (plastik wiersze 15–18, całe drewno), `915 MKD`
-  (plik był `mkdz`), plastik wiersze 17–18 mają ceny aura, a zdjęcia/opisy Luna.
+- **Formularze zamówień na b2b – WDROŻONE 2026-12-07 (#016):** https://b2b.antyramy.eu/zamowienia/plastik/ i `/zamowienia/drewno/`
+  (statyczne, ceny = zrzut z kalkulatora, przełącznik „Plastik | Drewno”), strona WP „Zamówienia” `/zamow/` (ID 8184) z dwoma przyciskami,
+  pozycja w `menu-desktop` i `menu-mobile` przed „Kontakt”; `/zamowienia/` przekierowuje na `/zamow/`. Wgrywanie: `zamowienia/WDROZENIE.md`
+  (SSH `Pluszek@s61`, klucz `~/.ssh/id_rsa_pluszek`, katalog `~/domains/b2b.antyramy.eu/public_html/`, wp-cli jest).
+  Do uzupełnienia (Krzysiek): kody producenta (plastik wiersze 15–18, całe drewno), `915 MKD` (plik był `mkdz`),
+  plastik wiersze 17–18 mają ceny aura, a zdjęcia/opisy Luna.
 - Plan naprawy po audycie (`PLAN-NAPRAWY.md`, `AUDYT-2026-11-14.md`): Etap 1 sesja 1 ✅, logowanie Google ✅ (zamiast 2.1–2.2).
   Następna: Etap 1 sesja 2.
 - Marże antyram na produkcji: szkło 55, szkło AR 55, pleksa 50, pleksa AR 55 (pleksa – do potwierdzenia, czy to nie domyślna).
